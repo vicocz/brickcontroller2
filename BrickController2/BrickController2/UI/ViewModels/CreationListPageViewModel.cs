@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -54,7 +54,7 @@ namespace BrickController2.UI.ViewModels
             _playLogic = playLogic;
             _dialogService = dialogService;
             _bluetoothPermission = bluetoothPermission;
-            this._cameraPermission = cameraPermission;
+            _cameraPermission = cameraPermission;
             _readWriteExternalStoragePermission = readWriteExternalStoragePermission;
             SharedFileStorageService = sharedFileStorageService;
 
@@ -62,23 +62,17 @@ namespace BrickController2.UI.ViewModels
             ImportCreationFromFileCommand = commandFactory.ImportItemFromJsonFileCommand(this);
             ScanCreationCommand = new SafeCommand(ScanCreationAsync, () => BarcodeScanning.IsSupported);
             PasteCreationCommand = commandFactory.PasteItemFromClipboardCommand(this);
-            OpenSettingsPageCommand = new SafeCommand(async () => await navigationService.NavigateToAsync<SettingsPageViewModel>(new NavigationParameters(("parent", this))), () => !_dialogService.IsDialogOpen);
             AddCreationCommand = new SafeCommand(async () => await AddCreationAsync());
             CreationTappedCommand = new SafeCommand<Creation>(async creation => await NavigationService.NavigateToAsync<CreationPageViewModel>(new NavigationParameters(("creation", creation))));
             DeleteCreationCommand = new SafeCommand<Creation>(async creation => await DeleteCreationAsync(creation));
             PlayCreationCommand = new SafeCommand<Creation>(PlayAsync);
             ShareCreationCommand = new SafeCommand<Creation>(async creation => await NavigationService.NavigateToAsync<CreationSharePageViewModel>(new NavigationParameters(("item", creation))));
-            NavigateToDevicesCommand = new SafeCommand(async () => await NavigationService.NavigateToAsync<DeviceListPageViewModel>());
-            NavigateToInputDeviceTesterCommand = new SafeCommand(async () => await NavigationService.NavigateToAsync<InputDeviceTesterPageViewModel>());
-            NavigateToSequencesCommand = new SafeCommand(async () => await NavigationService.NavigateToAsync<SequenceListPageViewModel>());
-            NavigateToAboutCommand = new SafeCommand(async () => await NavigationService.NavigateToAsync<AboutPageViewModel>());
         }
 
         public ObservableCollection<Creation> Creations => _creationManager.Creations;
 
         public ISharedFileStorageService SharedFileStorageService { get; }
 
-        public ICommand OpenSettingsPageCommand { get; }
         public ICommand AddCreationCommand { get; }
         public ICommand CreationTappedCommand { get; }
         public ICommand DeleteCreationCommand { get; }
@@ -88,10 +82,6 @@ namespace BrickController2.UI.ViewModels
         public ICommand ImportCreationFromFileCommand { get; }
         public ICommand PasteCreationCommand { get; }
         public ICommand ScanCreationCommand { get; }
-        public ICommand NavigateToDevicesCommand { get; }
-        public ICommand NavigateToInputDeviceTesterCommand { get; }
-        public ICommand NavigateToSequencesCommand { get; }
-        public ICommand NavigateToAboutCommand { get; }
 
         public override async void OnAppearing()
         {

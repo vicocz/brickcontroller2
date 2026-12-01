@@ -4,6 +4,7 @@ using Microsoft.Maui;
 using Microsoft.Maui.Controls;
 using BrickController2.UI.Services.Background;
 using BrickController2.UI.Services.Dialog;
+using BrickController2.UI.Services.Navigation;
 using BrickController2.UI.ViewModels;
 
 namespace BrickController2.UI.Pages
@@ -32,6 +33,31 @@ namespace BrickController2.UI.Pages
         {
             BindingContext = vm;
             _dialogServer = FindDialogServer();
+            if (_dialogServer is View dialogView)
+            {
+                void OnDialogPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+                {
+                    if (e.PropertyName == nameof(VisualElement.IsVisible))
+                    {
+                        UpdateNavigationEnabled();
+                    }
+                }
+
+                Appearing += (_, _) =>
+                {
+                    dialogView.PropertyChanged += OnDialogPropertyChanged;
+                    UpdateNavigationEnabled();
+                };
+                Disappearing += (_, _) => dialogView.PropertyChanged -= OnDialogPropertyChanged;
+            }
+        }
+
+        private void UpdateNavigationEnabled()
+        {
+            if (BindingContext is PageViewModelBase { NavState: { } navState })
+            {
+                navState.IsNavigationEnabled = (_dialogServer as View)?.IsVisible != true;
+            }
         }
 
         protected override void OnBindingContextChanged()
@@ -44,6 +70,7 @@ namespace BrickController2.UI.Pages
             base.OnAppearing();
 
             _dialogServerHost.RegisterDialogServer(_dialogServer!);
+            UpdateNavigationEnabled();
 
             _backgroundService.ApplicationSleepEvent += OnApplicationSleep!;
             _backgroundService.ApplicationResumeEvent += OnApplicationResume!;

@@ -178,7 +178,11 @@ namespace BrickController2.DeviceManagement
                     else if (channelConfig.OutputType == ChannelOutputType.StepperMotor)
                     {
                         // configure angle reporting as for servo
-                        await SetupChannelForPortInformationAsync(channel, token);
+                        if (!await SetupChannelForPortInformationAsync(channel, token) ||
+                            !ChannelRelativePositions.Get(channel).IsUpdated)
+                        {
+                            return false;
+                        }
                         // stepper origin is the current position, so zero steps hold the motor in place
                         _calibratedZeroAngles[channel] = ChannelRelativePositions.Get(channel).Current;
                         _stepperCounter[channel] = 0;

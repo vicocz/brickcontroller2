@@ -10,7 +10,7 @@ The main pages share a navigation bar at the bottom of the screen. On Windows, t
 - ![](../../../icons/more_horiz.svg) **More** - opens a menu with:
   - ![](../../../icons/sports_esports.svg) **Input devices** - test connected game controllers and keyboards.
   - ![](../../../icons/settings.svg) **Settings** - open the application settings.
-  - ![](../../../icons/help_outline.svg) **Help** - show the help of the current page.
+  - ![](../../../icons/help_outline.svg) **Help** - open the help home page.
   - ![](../../../icons/info.svg) **About** - application information.
 
 ## See also

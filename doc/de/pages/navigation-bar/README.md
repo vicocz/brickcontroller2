@@ -10,7 +10,7 @@ Die Hauptseiten teilen sich eine Navigationsleiste am unteren Bildschirmrand. Un
 - ![](../../../icons/more_horiz.svg) **Mehr** – Öffnet ein Menü mit:
   - ![](../../../icons/sports_esports.svg) **Eingabegeräte** – Teste verbundene Gamecontroller und Tastaturen.
   - ![](../../../icons/settings.svg) **Einstellungen** – Öffne die App-Einstellungen.
-  - ![](../../../icons/help_outline.svg) **Hilfe** – Zeige die Hilfe der aktuellen Seite an.
+  - ![](../../../icons/help_outline.svg) **Hilfe** – Öffnet die Startseite der Hilfe.
   - ![](../../../icons/info.svg) **Über** – Zeige Informationen zur App an.
 
 ## Siehe auch

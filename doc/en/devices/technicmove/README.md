@@ -16,7 +16,7 @@ The device exposes 9 channels:
 
 ## Stepper mode
 
-Each press of a controller button or full axis value (+100 % or -100 %)
+Each press of a controller button or full axis value (+100 % or -100 %) rotates the motor by the configured **Stepper angle** (set in the channel setup). A positive value turns the motor forward, a negative value turns it backward. Holding the input at full value does not repeat the step. Return the input to neutral, then press or push it again for the next step.
 
 ## Getting started
 

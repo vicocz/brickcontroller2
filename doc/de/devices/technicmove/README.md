@@ -16,7 +16,7 @@ Das Gerät stellt 9 Kanäle bereit:
 
 ## Schrittmodus
 
-Jeder Druck auf eine Controller-Taste oder voller Achsenwert (+100 % oder -100 %)
+Jeder Druck auf eine Controller-Taste oder voller Achsenwert (+100 % oder -100 %) dreht den Motor um den eingestellten **Schrittwinkel** (in der Kanaleinrichtung). Ein positiver Wert dreht den Motor vorwärts, ein negativer rückwärts. Wird die Eingabe auf vollem Wert gehalten, wird der Schritt nicht wiederholt. Die Eingabe muss zuerst in die Neutralstellung zurückkehren und dann erneut gedrückt werden, damit der nächste Schritt erfolgt.
 
 ## Erste Schritte
 

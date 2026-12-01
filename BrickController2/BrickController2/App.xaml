@@ -114,11 +114,11 @@
         <!-- More page styles -->
 
         <Style x:Key="MoreMenuItemColorImageStyle" TargetType="controls:ColorImage">
-            <Setter Property="WidthRequest" Value="20"/>
-            <Setter Property="HeightRequest" Value="20"/>
+            <Setter Property="WidthRequest" Value="24"/>
+            <Setter Property="HeightRequest" Value="24"/>
             <Setter Property="Color" Value="{DynamicResource PrimaryColor}"/>
         </Style>
-        
+
         <!-- CollectionView related -->
 
         <Style x:Key="CollectionViewHeaderGridStyle" TargetType="Grid">

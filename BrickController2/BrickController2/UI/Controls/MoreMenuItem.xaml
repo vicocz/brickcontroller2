@@ -5,9 +5,9 @@
              x:Class="BrickController2.UI.Controls.MoreMenuItem"
              x:Name="Root">
     <Grid x:DataType="controls:MoreMenuItem">
-        <HorizontalStackLayout Padding="12,10" Spacing="12" InputTransparent="True">
+        <HorizontalStackLayout Padding="16,12" Spacing="16" MinimumHeightRequest="48" InputTransparent="True">
             <controls:ColorImage Icon="{Binding Icon, Source={x:Reference Root}}" Style="{StaticResource MoreMenuItemColorImageStyle}"/>
-            <Label Text="{Binding Text, Source={x:Reference Root}}" VerticalOptions="Center"/>
+            <Label Text="{Binding Text, Source={x:Reference Root}}" FontSize="Medium" VerticalOptions="Center"/>
         </HorizontalStackLayout>
         <Button BackgroundColor="Transparent" BorderColor="Transparent" BorderWidth="0" Padding="0" CornerRadius="8"
                 Command="{Binding Command, Source={x:Reference Root}}"

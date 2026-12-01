@@ -49,9 +49,11 @@
             <Grid RowSpacing="0" AbsoluteLayout.LayoutBounds="0, 0, 1, 1" AbsoluteLayout.LayoutFlags="All">
 
                 <!-- All settings rows (built-in and platform) rendered generically -->
-                <VerticalStackLayout Margin="20"
-                                     BindableLayout.ItemsSource="{Binding SettingsItems}"
-                                     BindableLayout.ItemTemplateSelector="{StaticResource SettingsItemTemplateSelector}"/>
+                <ScrollView>
+                    <VerticalStackLayout Margin="20"
+                                         BindableLayout.ItemsSource="{Binding SettingsItems}"
+                                         BindableLayout.ItemTemplateSelector="{StaticResource SettingsItemTemplateSelector}"/>
+                </ScrollView>
 
             </Grid>
 

@@ -31,7 +31,9 @@ namespace BrickController2.DeviceManagement
         private readonly OutputValuesGroup<Half> _playVmValues = new(2);
         private readonly int[] _calibratedZeroAngles = new int[3]; // zero ABS angles for steering ABC channels in non PLAYVM mode
         private readonly int[] _stepperCounter = new int[3]; // number of steps applied to stepper channels A, B, C
-        private readonly Half[] _lastStepperValues = new Half[3]; // last processed stepper input values for A, B, C
+        private readonly Half[] _lastStepperValues = new Half[3]; // last received stepper input values for A, B, C
+        private readonly int[] _stepperRequested = new int[3]; // number of steps requested for stepper channels A, B, C
+        private readonly Lock _stepperLock = new();
 
         private bool _applyPlayVmMode;
         private TaskCompletionSource<bool>? _playVmCalibrationTcs;
@@ -92,11 +94,27 @@ namespace BrickController2.DeviceManagement
                 CHANNEL_VM => _playVmValues.SetOutput(PLAYVM_CHANNEL_DRIVE, rawValue),
                 // store C channel value for PLAYVM
                 CHANNEL_C when _applyPlayVmMode => _playVmValues.SetOutput(PLAYVM_CHANNEL_STEER, rawValue),
+                // stepper channels are tracked independently of the output batch
+                >= CHANNEL_A and <= CHANNEL_C when GetOutputType(channel) == ChannelOutputType.StepperMotor => SetStepperOutput(channel, rawValue),
                 // Light channels 1 - 6 require absolute value
                 >= CHANNEL_1 and <= CHANNEL_6 => _outputValues.SetOutput(channel, Half.Abs(rawValue)),
                 // rest of ports: such as A, B or C when not in PLAYVM mode (incl. stepper) - use value as is
                 _ => _outputValues.SetOutput(CheckChannel(channel), rawValue)
             };
+        }
+
+        private bool SetStepperOutput(int channel, Half value)
+        {
+            lock (_stepperLock)
+            {
+                // step only on transition to full value
+                if (value != _lastStepperValues[channel] && Half.Abs(value) == (Half)100)
+                {
+                    _stepperRequested[channel] += value > Half.Zero ? 1 : -1;
+                }
+                _lastStepperValues[channel] = value;
+            }
+            return true;
         }
 
         public override async Task ResetOutputAsync(int channel, float value, CancellationToken token)
@@ -185,8 +203,12 @@ namespace BrickController2.DeviceManagement
                         }
                         // stepper origin is the current position, so zero steps hold the motor in place
                         _calibratedZeroAngles[channel] = ChannelRelativePositions.Get(channel).Current;
-                        _stepperCounter[channel] = 0;
-                        _lastStepperValues[channel] = Half.Zero;
+                        lock (_stepperLock)
+                        {
+                            _stepperCounter[channel] = 0;
+                            _stepperRequested[channel] = 0;
+                            _lastStepperValues[channel] = Half.Zero;
+                        }
                     }
                 }
 
@@ -219,8 +241,12 @@ namespace BrickController2.DeviceManagement
         {
             base.InitializeChannelInfo();
             _calibratedZeroAngles.AsSpan().Clear();
-            _stepperCounter.AsSpan().Clear();
-            _lastStepperValues.AsSpan().Clear();
+            lock (_stepperLock)
+            {
+                _stepperCounter.AsSpan().Clear();
+                _stepperRequested.AsSpan().Clear();
+                _lastStepperValues.AsSpan().Clear();
+            }
         }
 
         protected override async Task<bool> SendOutputValuesAsync(CancellationToken token)
@@ -233,9 +259,11 @@ namespace BrickController2.DeviceManagement
                 // process changes for other channels as it's a light or a classic drive
                 if (result)
                 {
+                    var (stepperOk, stepperSent) = await SendStepperOutputsAsync(token);
+
                     if (!_outputValues.TryGetChanges(out var changes))
                     {
-                        return false;
+                        return stepperOk && stepperSent;
                     }
 
                     foreach (KeyValuePair<int, Half> change in changes)
@@ -250,8 +278,8 @@ namespace BrickController2.DeviceManagement
                             // all channels command - use original value
                             int.MaxValue => await SendAllOutputValuesAsync(change.Value, token),
                             CHANNEL_C when channelOutputType == ChannelOutputType.ServoMotor => await SendPortOutput_ServoAsync(change.Key, change.Value, token),
-                            // classic output command for A, B, C channels (with stepper support)
-                            <= CHANNEL_C when channelOutputType == ChannelOutputType.StepperMotor => await SendPortOutput_StepperAsync(change.Key, change.Value, token),
+                            // stepper channels are handled separately
+                            <= CHANNEL_C when channelOutputType == ChannelOutputType.StepperMotor => true,
                             _ => await SendPortOutput_ValueAsync(change.Key, value, token),
                         };
 
@@ -261,7 +289,9 @@ namespace BrickController2.DeviceManagement
                         }
                     }
 
+                    // stepper channels are independent of the batch, so commit regardless of their result
                     _outputValues.Commit();
+                    result = stepperOk;
                 }
 
                 return result;
@@ -466,16 +496,52 @@ namespace BrickController2.DeviceManagement
             return WriteAsync(cmd, token);
         }
 
-        private async ValueTask<bool> SendPortOutput_StepperAsync(int channel, Half value, CancellationToken token)
+        private async ValueTask<(bool Success, bool Sent)> SendStepperOutputsAsync(CancellationToken token)
         {
-            // step only on full change, otherwise just remember the value
-            if (value == _lastStepperValues[channel] || Half.Abs(value) != (Half)100)
+            // stepper is not supported in PLAYVM mode
+            if (_applyPlayVmMode)
             {
-                _lastStepperValues[channel] = value;
-                return true;
+                return (true, false);
             }
 
-            var steps = _stepperCounter[channel] + (value > Half.Zero ? 1 : -1);
+            bool success = true;
+            bool sent = false;
+
+            for (int channel = CHANNEL_A; channel <= CHANNEL_C; channel++)
+            {
+                if (GetOutputType(channel) != ChannelOutputType.StepperMotor)
+                {
+                    continue;
+                }
+
+                int steps;
+                lock (_stepperLock)
+                {
+                    steps = _stepperRequested[channel];
+                }
+
+                if (steps == _stepperCounter[channel])
+                {
+                    continue;
+                }
+
+                // absolute target keeps retries idempotent
+                if (await SendPortOutput_StepperAsync(channel, steps, token))
+                {
+                    _stepperCounter[channel] = steps;
+                    sent = true;
+                }
+                else
+                {
+                    success = false;
+                }
+            }
+
+            return (success, sent);
+        }
+
+        private async ValueTask<bool> SendPortOutput_StepperAsync(int channel, int steps, CancellationToken token)
+        {
             var targetPosition = _calibratedZeroAngles[channel]
                 + steps * ChannelConfigs.Get(channel).StepperAngle;
 
@@ -483,15 +549,7 @@ namespace BrickController2.DeviceManagement
             var servoSpeed = channel == CHANNEL_C ? (byte)50 : (byte)30;
             var cmd = BuildPortOutput_GotoAbsPosition(portId, targetPosition, servoSpeed);
 
-            if (!await WriteAsync(cmd, token))
-            {
-                return false;
-            }
-
-            // apply step only after successful write to stay idempotent on retries
-            _stepperCounter[channel] = steps;
-            _lastStepperValues[channel] = value;
-            return true;
+            return await WriteAsync(cmd, token);
         }
 
         private async ValueTask<bool> SendAllOutputValuesAsync(Half value, CancellationToken token)
@@ -507,7 +565,7 @@ namespace BrickController2.DeviceManagement
                 result = result && await (outputType switch
                 {
                     ChannelOutputType.ServoMotor => SendPortOutput_ServoAsync(channel, value, token),
-                    ChannelOutputType.StepperMotor => SendPortOutput_StepperAsync(channel, value, token),
+                    ChannelOutputType.StepperMotor => ValueTask.FromResult(true), // handled separately
                     _ => SendPortOutput_ValueAsync(channel, rawValue, token),
                 });
 

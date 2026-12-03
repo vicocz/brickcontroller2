@@ -37,9 +37,25 @@ public interface ISettingsItem : INotifyPropertyChanged
     bool IsVisible => true;
 
     /// <summary>
-    /// Sort key of the row (ascending, ties keep registration order). The built-in rows use 0, 10 and 20;
-    /// the default of 100 places platform rows after them, independent of the order in which Autofac modules were registered.
+    /// Id of the group the row belongs to; rows with the same id are shown together under one header.
+    /// The id doubles as translation key of the header text (untranslated ids are shown as they are).
+    /// Defaults to <see cref="SettingsGroupIds.General"/>.
     /// </summary>
+    string GroupId => SettingsGroupIds.General;
+
+    /// <summary>
+    /// Sort key of the row (ascending, ties keep registration order).
+    /// The built-in rows use 0 (theme), 10 (language) and 20 (orientation sensor); the default of 100 places platform rows
+    /// after them, independent of the order in which Autofac modules were registered.
+    /// </summary>
+    /// <remarks>
+    /// The order also determines the position of the groups, as there is no separate group order:
+    /// all rows are sorted by <see cref="Order"/> first, then grouped by <see cref="GroupId"/>, and the groups keep
+    /// the order of their first row. So a group is placed by the lowest <see cref="Order"/> of its rows
+    /// (e.g. <see cref="SettingsGroupIds.General"/> with 0 before <see cref="SettingsGroupIds.Input"/> with 20).
+    /// A row with a new <see cref="GroupId"/> and <c>Order = 15</c> therefore creates a group between these two;
+    /// lowering the order of a single row can move its whole group to the front.
+    /// </remarks>
     int Order => 100;
 
     /// <summary>

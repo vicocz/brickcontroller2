@@ -26,5 +26,8 @@ public class OrientationSensorSettingsItem : ToggleSettingsItem
     }
 
     /// <inheritdoc />
+    public override string GroupId => SettingsGroupIds.Input;
+
+    /// <inheritdoc />
     public override int Order => 20;
 }

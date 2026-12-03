@@ -48,11 +48,19 @@
         <AbsoluteLayout HorizontalOptions="FillAndExpand" VerticalOptions="FillAndExpand">
             <Grid RowSpacing="0" AbsoluteLayout.LayoutBounds="0, 0, 1, 1" AbsoluteLayout.LayoutFlags="All">
 
-                <!-- All settings rows (built-in and platform) rendered generically -->
+                <!-- All settings rows (built-in and platform) rendered generically, one header per group -->
                 <ScrollView>
-                    <VerticalStackLayout Margin="20"
-                                         BindableLayout.ItemsSource="{Binding SettingsItems}"
-                                         BindableLayout.ItemTemplateSelector="{StaticResource SettingsItemTemplateSelector}"/>
+                    <VerticalStackLayout Margin="20" BindableLayout.ItemsSource="{Binding SettingsGroups}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="settings:SettingsGroup">
+                                <VerticalStackLayout IsVisible="{Binding IsVisible}">
+                                    <Label Text="{Binding Title}" FontSize="Medium" FontAttributes="Bold" Margin="0,10,0,10"/>
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}"
+                                                         BindableLayout.ItemTemplateSelector="{StaticResource SettingsItemTemplateSelector}"/>
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
                 </ScrollView>
 
             </Grid>

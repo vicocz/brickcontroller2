@@ -8,7 +8,8 @@ namespace BrickController2.UI.ViewModels
 {
     /// <summary>
     /// View model of the settings page. It only renders the rows it receives as <see cref="ISettingsItem"/>
-    /// (built-in rows and platform rows, all registered in Autofac) and attaches/detaches them with the page.
+    /// (built-in rows and platform rows, all registered in Autofac), grouped by <see cref="ISettingsItem.GroupId"/>,
+    /// and attaches/detaches them with the page.
     /// </summary>
     public class SettingsPageViewModel : PageViewModelBase
     {
@@ -20,12 +21,23 @@ namespace BrickController2.UI.ViewModels
         {
             // OrderBy is stable: rows with equal Order keep their registration order
             SettingsItems = settingsItems.OrderBy(i => i.Order).ToList();
+
+            // GroupBy keeps the order of first occurrence, so groups are ordered by their lowest row order
+            SettingsGroups = SettingsItems
+                .GroupBy(i => i.GroupId)
+                .Select(g => new SettingsGroup(g.Key, translationService.Translate(g.Key), g.ToList()))
+                .ToList();
         }
 
         /// <summary>
         /// All rows of the settings page in display order (ascending <see cref="ISettingsItem.Order"/>).
         /// </summary>
         public IReadOnlyList<ISettingsItem> SettingsItems { get; }
+
+        /// <summary>
+        /// The rows grouped by <see cref="ISettingsItem.GroupId"/>, as shown on the page (header per group).
+        /// </summary>
+        public IReadOnlyList<SettingsGroup> SettingsGroups { get; }
 
         public override void OnAppearing()
         {

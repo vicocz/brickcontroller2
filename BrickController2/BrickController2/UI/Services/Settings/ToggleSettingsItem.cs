@@ -67,6 +67,9 @@ public class ToggleSettingsItem : ISettingsToggleItem
     public ICommand Command { get; } = new SafeCommand(() => Task.CompletedTask);
 
     /// <inheritdoc />
+    public virtual string GroupId => SettingsGroupIds.General;
+
+    /// <inheritdoc />
     public virtual int Order => 100;
 
     /// <inheritdoc />

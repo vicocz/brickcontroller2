@@ -55,6 +55,9 @@ public class PickerSettingsItem : ISettingsItem
     public ICommand Command { get; }
 
     /// <inheritdoc />
+    public virtual string GroupId => SettingsGroupIds.General;
+
+    /// <inheritdoc />
     public virtual int Order => 100;
 
     /// <inheritdoc />

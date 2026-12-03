@@ -945,4 +945,10 @@
   <data name="HelpForward" xml:space="preserve">
     <value>Következő oldal</value>
   </data>
+  <data name="General" xml:space="preserve">
+    <value>Általános</value>
+  </data>
+  <data name="Input" xml:space="preserve">
+    <value>Bemenet</value>
+  </data>
 </root>

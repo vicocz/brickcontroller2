@@ -266,48 +266,53 @@ namespace BrickController2.DeviceManagement
         {
             try
             {
-                // conditionally send PLAYVM command if PLAYVM mode is active
-                var result = await SendPlayVmOutputValueAsync(token);
-
-                // process changes for other channels as it's a light or a classic drive
-                if (result)
+                // PLAYVM and stepper are mutually exclusive as stepper requires PLAYVM mode to be disabled
+                bool stepperOk = true;
+                bool stepperSent = false;
+                if (_applyPlayVmMode)
                 {
-                    var (stepperOk, stepperSent) = await SendStepperOutputsAsync(token);
-
-                    if (!_outputValues.TryGetChanges(out var changes))
+                    if (!await SendPlayVmOutputValueAsync(token))
                     {
-                        return stepperOk && stepperSent;
+                        return false;
                     }
-
-                    foreach (KeyValuePair<int, Half> change in changes)
-                    {
-                        var value = ToByte(change.Value);
-                        var channelOutputType = GetOutputType(change.Key);
-
-                        result = change.Key switch
-                        {
-                            // Light channels 1 - 6 require absolute value
-                            >= CHANNEL_1 and <= CHANNEL_6 => await SendPortOutput_6LedAsync(ledIndex: change.Key - CHANNEL_1, value, token),
-                            // all channels command - use original value
-                            int.MaxValue => await SendAllOutputValuesAsync(change.Value, token),
-                            CHANNEL_C when channelOutputType == ChannelOutputType.ServoMotor => await SendPortOutput_ServoAsync(change.Key, change.Value, token),
-                            // stepper channels are handled separately
-                            <= CHANNEL_C when channelOutputType == ChannelOutputType.StepperMotor => true,
-                            _ => await SendPortOutput_ValueAsync(change.Key, value, token),
-                        };
-
-                        if (!result)
-                        {
-                            return false;
-                        }
-                    }
-
-                    // stepper channels are independent of the batch, so commit regardless of their result
-                    _outputValues.Commit();
-                    result = stepperOk;
+                }
+                else
+                {
+                    (stepperOk, stepperSent) = await SendStepperOutputsAsync(token);
                 }
 
-                return result;
+                // process changes for other channels as it's a light or a classic drive
+                if (!_outputValues.TryGetChanges(out var changes))
+                {
+                    return stepperOk && stepperSent;
+                }
+
+                foreach (KeyValuePair<int, Half> change in changes)
+                {
+                    var value = ToByte(change.Value);
+                    var channelOutputType = GetOutputType(change.Key);
+
+                    var result = change.Key switch
+                    {
+                        // Light channels 1 - 6 require absolute value
+                        >= CHANNEL_1 and <= CHANNEL_6 => await SendPortOutput_6LedAsync(ledIndex: change.Key - CHANNEL_1, value, token),
+                        // all channels command - use original value
+                        int.MaxValue => await SendAllOutputValuesAsync(change.Value, token),
+                        CHANNEL_C when channelOutputType == ChannelOutputType.ServoMotor => await SendPortOutput_ServoAsync(change.Key, change.Value, token),
+                        // stepper channels are handled separately
+                        <= CHANNEL_C when channelOutputType == ChannelOutputType.StepperMotor => true,
+                        _ => await SendPortOutput_ValueAsync(change.Key, value, token),
+                    };
+
+                    if (!result)
+                    {
+                        return false;
+                    }
+                }
+
+                // stepper channels are independent of the batch, so commit regardless of their result
+                _outputValues.Commit();
+                return stepperOk;
             }
             catch
             {
@@ -460,7 +465,7 @@ namespace BrickController2.DeviceManagement
         {
             try
             {
-                if (_applyPlayVmMode && _playVmValues.TryGetValues(out var values))
+                if (_playVmValues.TryGetValues(out var values))
                 {
                     var maxServoAngle = GetMaxServoAngle(CHANNEL_C);
                     var speed = ToByte(values[PLAYVM_CHANNEL_DRIVE]);
@@ -511,12 +516,6 @@ namespace BrickController2.DeviceManagement
 
         private async ValueTask<(bool Success, bool Sent)> SendStepperOutputsAsync(CancellationToken token)
         {
-            // stepper is not supported in PLAYVM mode
-            if (_applyPlayVmMode)
-            {
-                return (true, false);
-            }
-
             bool success = true;
             bool sent = false;
 

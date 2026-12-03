@@ -5,6 +5,7 @@ using BrickController2.UI.Services.Dialog;
 using BrickController2.UI.Services.Localization;
 using BrickController2.UI.Services.Navigation;
 using BrickController2.UI.Services.Translation;
+using Microsoft.Maui;
 
 namespace BrickController2.UI.Services.Settings;
 
@@ -19,25 +20,25 @@ public class LanguageSettingsItem : DialogPickerSettingsItemBase
     private readonly IDialogService _dialogService;
     private readonly INavigationService _navigationService;
     private readonly ITranslationService _translationService;
-    private readonly Action _reloadRootPage;
+    private readonly IApplication _application;
 
     /// <summary>
     /// Creates the row.
     /// </summary>
-    /// <param name="reloadRootPage">Recreates the root page so the new language is applied (App.ReloadRootPage in the app).</param>
+    /// <param name="application">The app (registered as singleton); its root page is recreated to apply the new language.</param>
     public LanguageSettingsItem(
         ILocalizationService localizationService,
         IDialogService dialogService,
         INavigationService navigationService,
         ITranslationService translationService,
-        Action reloadRootPage)
+        IApplication application)
         : base(translationService.Translate("Language"), () => localizationService.CurrentLanguage.ToString())
     {
         _localizationService = localizationService;
         _dialogService = dialogService;
         _navigationService = navigationService;
         _translationService = translationService;
-        _reloadRootPage = reloadRootPage;
+        _application = application;
     }
 
     /// <inheritdoc />
@@ -68,7 +69,7 @@ public class LanguageSettingsItem : DialogPickerSettingsItemBase
             false,
             (progressDialog, token) =>
             {
-                _reloadRootPage();
+                ReloadRootPage();
                 // some delay to show the progress dialog
                 return Task.Delay(ProgressDialogDelayMs, token);
             },
@@ -78,4 +79,9 @@ public class LanguageSettingsItem : DialogPickerSettingsItemBase
         // back to the previous page; the root page view model refreshes its settings command when it appears again
         await _navigationService.NavigateBackAsync();
     }
+
+    /// <summary>
+    /// Recreates the root page so the new language is applied.
+    /// </summary>
+    protected virtual void ReloadRootPage() => (_application as App)?.ReloadRootPage();
 }

@@ -8,6 +8,7 @@ using BrickController2.UI.Services.Settings;
 using BrickController2.UI.Services.Theme;
 using BrickController2.UI.Services.Translation;
 using FluentAssertions;
+using Microsoft.Maui;
 using Moq;
 using System;
 using System.Collections.Generic;
@@ -41,7 +42,7 @@ public class BuiltInSettingsItemTests
     public void Orders_PlaceBuiltInRowsBeforeDefaultPlatformRows()
     {
         var theme = new ThemeSettingsItem(Mock.Of<IThemeService>(), _dialog.Object, _translation.Object);
-        var language = new LanguageSettingsItem(Mock.Of<ILocalizationService>(), _dialog.Object, Mock.Of<INavigationService>(), _translation.Object, () => { });
+        var language = new LanguageSettingsItem(Mock.Of<ILocalizationService>(), _dialog.Object, Mock.Of<INavigationService>(), _translation.Object, Mock.Of<IApplication>());
         var orientation = new OrientationSensorSettingsItem(Mock.Of<IInputDeviceService<OrientationSensorController>>(), _translation.Object);
 
         new[] { theme.Order, language.Order, orientation.Order }.Should().BeInAscendingOrder().And.OnlyContain(o => o < 100);
@@ -118,7 +119,7 @@ public class BuiltInSettingsItemTests
                 await action(Mock.Of<IProgressDialog>(), token);
                 return new ProgressDialogResult(false);
             });
-        var item = new LanguageSettingsItem(localization.Object, _dialog.Object, navigation.Object, _translation.Object, () => calls.Add("reload"));
+        var item = new RecordingLanguageSettingsItem(localization.Object, _dialog.Object, navigation.Object, _translation.Object, () => calls.Add("reload"));
 
         await Task.Run(async () => { item.Command.Execute(null); await Task.Delay(800, TestContext.Current.CancellationToken); }, TestContext.Current.CancellationToken);
 
@@ -147,5 +148,19 @@ public class BuiltInSettingsItemTests
         item.IsToggled = true;
 
         sensor.Object.IsEnabled.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Records the reload instead of recreating the root page of the real app.
+    /// </summary>
+    private sealed class RecordingLanguageSettingsItem(
+        ILocalizationService localizationService,
+        IDialogService dialogService,
+        INavigationService navigationService,
+        ITranslationService translationService,
+        Action onReload)
+        : LanguageSettingsItem(localizationService, dialogService, navigationService, translationService, Mock.Of<IApplication>())
+    {
+        protected override void ReloadRootPage() => onReload();
     }
 }

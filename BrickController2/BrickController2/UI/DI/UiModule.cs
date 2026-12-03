@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Maui;
 using Microsoft.Maui.Controls;
 using Autofac;
 using BrickController2.CreationManagement;
 using BrickController2.DeviceManagement;
+using BrickController2.Extensions;
 using BrickController2.UI.Commands;
 using BrickController2.UI.Controls.Devices;
 using BrickController2.UI.Pages;
@@ -64,23 +66,12 @@ namespace BrickController2.UI.DI
             // custom channel selectors
             builder.RegisterType<BuWizzChannelSelectorView>().Keyed<DeviceChannelSelectorViewBase>(DeviceType.BuWizz2);
 
-            // Built-in rows of the settings page (instance per dependency = one set per settings page).
+            // Built-in rows of the settings page (one set per settings page).
             // Platform projects register their own rows the same way; the view model sorts by ISettingsItem.Order,
             // so the result does not depend on the module registration order (platform modules are registered before this one).
-            builder.RegisterType<ThemeSettingsItem>().As<ISettingsItem>().InstancePerDependency();
-            builder.Register(c =>
-                {
-                    var context = c.Resolve<IComponentContext>();
-                    return new LanguageSettingsItem(
-                        context.Resolve<ILocalizationService>(),
-                        context.Resolve<IDialogService>(),
-                        context.Resolve<INavigationService>(),
-                        context.Resolve<ITranslationService>(),
-                        () => (Application.Current as App)?.ReloadRootPage());
-                })
-                .As<ISettingsItem>()
-                .InstancePerDependency();
-            builder.RegisterType<OrientationSensorSettingsItem>().As<ISettingsItem>().InstancePerDependency();
+            builder.RegisterSettingsItem<ThemeSettingsItem>();
+            builder.RegisterSettingsItem<LanguageSettingsItem>();
+            builder.RegisterSettingsItem<OrientationSensorSettingsItem>();
 
             // Register the viewmodel factory
             builder.Register<ViewModelFactory>(c =>
@@ -102,7 +93,9 @@ namespace BrickController2.UI.DI
 
             // Xamarin forms related
             builder.RegisterType<NavigationPage>();
-            builder.RegisterType<App>();
+            // single app instance, also as IApplication: overrides the registration of UseMauiApp<App>()
+            // (ConfigureContainer runs after it), so MAUI and the services injecting it share the same instance
+            builder.RegisterType<App>().AsSelf().As<IApplication>().SingleInstance();
         }
 
         private IEnumerable<Type> GetSubClassesOf<T>()

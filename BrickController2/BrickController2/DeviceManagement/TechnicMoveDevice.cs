@@ -29,13 +29,13 @@ namespace BrickController2.DeviceManagement
 
         private readonly OutputValuesGroup<Half> _outputValues = new(9);
         private readonly OutputValuesGroup<Half> _playVmValues = new(2);
-        private readonly int[] _calibratedZeroAngles = new int[3]; // zero ABS angles for steering ABC channels in non PLAYVM mode
         private readonly int[] _stepperCounter = new int[3]; // number of steps applied to stepper channels A, B, C
         private readonly Half[] _lastStepperValues = new Half[3]; // last received stepper input values for A, B, C
         private readonly int[] _stepperRequested = new int[3]; // number of steps requested for stepper channels A, B, C
         private readonly Lock _stepperLock = new();
 
         private bool _applyPlayVmMode;
+        private readonly int[] _calibratedZeroAngles = new int[3]; // zero ABS angles for steering ABC channels in non PLAYVM mode
         private TaskCompletionSource<bool>? _playVmCalibrationTcs;
 
         public TechnicMoveDevice(string name,

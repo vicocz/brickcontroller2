@@ -96,6 +96,39 @@ public class StepperOutputsTests
     }
 
     [Fact]
+    public void SetInput_PartialReleaseThenFull_RequestsSingleStep()
+    {
+        // Arrange
+        var stepper = new StepperOutputs(3);
+
+        // Act
+        stepper.SetInput(0, (Half)100);
+        stepper.SetInput(0, (Half)99);
+        stepper.SetInput(0, (Half)100);
+
+        // Assert
+        stepper.TryGetPendingSteps(0, out var steps).Should().BeTrue();
+        steps.Should().Be(1);
+    }
+
+    [Fact]
+    public void SetInput_PartialReleaseNeutralThenFull_RequestsTwoSteps()
+    {
+        // Arrange
+        var stepper = new StepperOutputs(3);
+
+        // Act
+        stepper.SetInput(0, (Half)100);
+        stepper.SetInput(0, (Half)99);
+        stepper.SetInput(0, Half.Zero);
+        stepper.SetInput(0, (Half)100);
+
+        // Assert
+        stepper.TryGetPendingSteps(0, out var steps).Should().BeTrue();
+        steps.Should().Be(2);
+    }
+
+    [Fact]
     public void SetInput_DifferentChannels_AreIndependent()
     {
         // Arrange

@@ -13,7 +13,7 @@ internal class StepperOutputs
 
     private readonly int[] _appliedSteps;
     private readonly int[] _requestedSteps;
-    private readonly Half[] _lastValues;
+    private readonly bool[] _latched;
     private readonly Lock _lock = new();
 
     public StepperOutputs(int channelCount)
@@ -22,23 +22,28 @@ internal class StepperOutputs
 
         _appliedSteps = new int[channelCount];
         _requestedSteps = new int[channelCount];
-        _lastValues = new Half[channelCount];
+        _latched = new bool[channelCount];
     }
 
     public int ChannelCount => _appliedSteps.Length;
 
     /// <summary>
-    /// Stores input value; a step is requested only on transition to full (positive or negative) value.
+    /// Stores input value; a step is requested on reaching full (positive or negative) value,
+    /// next step requires the input to return to neutral first.
     /// </summary>
     public void SetInput(int channel, Half value)
     {
         lock (_lock)
         {
-            if (value != _lastValues[channel] && Half.Abs(value) == FullValue)
+            if (value == Half.Zero)
+            {
+                _latched[channel] = false;
+            }
+            else if (!_latched[channel] && Half.Abs(value) == FullValue)
             {
                 _requestedSteps[channel] += value > Half.Zero ? 1 : -1;
+                _latched[channel] = true;
             }
-            _lastValues[channel] = value;
         }
     }
 
@@ -71,7 +76,7 @@ internal class StepperOutputs
         {
             _appliedSteps[channel] = 0;
             _requestedSteps[channel] = 0;
-            _lastValues[channel] = Half.Zero;
+            _latched[channel] = false;
         }
     }
 
@@ -81,7 +86,7 @@ internal class StepperOutputs
         {
             _appliedSteps.AsSpan().Clear();
             _requestedSteps.AsSpan().Clear();
-            _lastValues.AsSpan().Clear();
+            _latched.AsSpan().Clear();
         }
     }
 }

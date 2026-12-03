@@ -29,10 +29,7 @@ namespace BrickController2.DeviceManagement
 
         private readonly OutputValuesGroup<Half> _outputValues = new(9);
         private readonly OutputValuesGroup<Half> _playVmValues = new(2);
-        private readonly int[] _stepperCounter = new int[3]; // number of steps applied to stepper channels A, B, C
-        private readonly Half[] _lastStepperValues = new Half[3]; // last received stepper input values for A, B, C
-        private readonly int[] _stepperRequested = new int[3]; // number of steps requested for stepper channels A, B, C
-        private readonly Lock _stepperLock = new();
+        private readonly StepperOutputs _stepperOutputs = new(3); // stepper channels A, B, C
 
         private bool _applyPlayVmMode;
         private readonly int[] _calibratedZeroAngles = new int[3]; // zero ABS angles for steering ABC channels in non PLAYVM mode
@@ -105,15 +102,7 @@ namespace BrickController2.DeviceManagement
 
         private bool SetStepperOutput(int channel, Half value)
         {
-            lock (_stepperLock)
-            {
-                // step only on transition to full value
-                if (value != _lastStepperValues[channel] && Half.Abs(value) == (Half)100)
-                {
-                    _stepperRequested[channel] += value > Half.Zero ? 1 : -1;
-                }
-                _lastStepperValues[channel] = value;
-            }
+            _stepperOutputs.SetInput(channel, value);
             return true;
         }
 
@@ -129,12 +118,7 @@ namespace BrickController2.DeviceManagement
             {
                 // reset position becomes the new stepper origin
                 _calibratedZeroAngles[channel] += baseAngle;
-                lock (_stepperLock)
-                {
-                    _stepperCounter[channel] = 0;
-                    _stepperRequested[channel] = 0;
-                    _lastStepperValues[channel] = Half.Zero;
-                }
+                _stepperOutputs.Reset(channel);
             }
         }
 
@@ -216,12 +200,7 @@ namespace BrickController2.DeviceManagement
                         }
                         // stepper origin is the current position, so zero steps hold the motor in place
                         _calibratedZeroAngles[channel] = ChannelRelativePositions.Get(channel).Current;
-                        lock (_stepperLock)
-                        {
-                            _stepperCounter[channel] = 0;
-                            _stepperRequested[channel] = 0;
-                            _lastStepperValues[channel] = Half.Zero;
-                        }
+                        _stepperOutputs.Reset(channel);
                     }
                 }
 
@@ -254,12 +233,7 @@ namespace BrickController2.DeviceManagement
         {
             base.InitializeChannelInfo();
             _calibratedZeroAngles.AsSpan().Clear();
-            lock (_stepperLock)
-            {
-                _stepperCounter.AsSpan().Clear();
-                _stepperRequested.AsSpan().Clear();
-                _lastStepperValues.AsSpan().Clear();
-            }
+            _stepperOutputs.ResetAll();
         }
 
         protected override async Task<bool> SendOutputValuesAsync(CancellationToken token)
@@ -526,13 +500,7 @@ namespace BrickController2.DeviceManagement
                     continue;
                 }
 
-                int steps;
-                lock (_stepperLock)
-                {
-                    steps = _stepperRequested[channel];
-                }
-
-                if (steps == _stepperCounter[channel])
+                if (!_stepperOutputs.TryGetPendingSteps(channel, out var steps))
                 {
                     continue;
                 }
@@ -540,7 +508,7 @@ namespace BrickController2.DeviceManagement
                 // absolute target keeps retries idempotent
                 if (await SendPortOutput_StepperAsync(channel, steps, token))
                 {
-                    _stepperCounter[channel] = steps;
+                    _stepperOutputs.Commit(channel, steps);
                     sent = true;
                 }
                 else

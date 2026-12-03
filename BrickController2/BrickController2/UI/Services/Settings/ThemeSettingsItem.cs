@@ -10,7 +10,7 @@ namespace BrickController2.UI.Services.Settings;
 /// <summary>
 /// Picker row for the application theme. Registered in Autofac as <see cref="ISettingsItem"/>.
 /// </summary>
-public class ThemeSettingsItem : DialogPickerSettingsItem
+public class ThemeSettingsItem : DialogPickerSettingsItemBase
 {
     private readonly IThemeService _themeService;
     private readonly IDialogService _dialogService;

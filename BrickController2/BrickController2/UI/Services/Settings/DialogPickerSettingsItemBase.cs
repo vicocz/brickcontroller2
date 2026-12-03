@@ -8,7 +8,7 @@ namespace BrickController2.UI.Services.Settings;
 /// A picker row whose press action shows dialogs. The dialogs are cancelled when the settings page disappears
 /// (replaces the page view model's DisappearingToken, same pattern as the USB stick rows).
 /// </summary>
-public abstract class DialogPickerSettingsItem : PickerSettingsItem
+public abstract class DialogPickerSettingsItemBase : PickerSettingsItem
 {
     private CancellationTokenSource? _attachedTokenSource;
 
@@ -17,7 +17,7 @@ public abstract class DialogPickerSettingsItem : PickerSettingsItem
     /// </summary>
     /// <param name="title">Already translated label.</param>
     /// <param name="getValue">Returns the text for the picker button.</param>
-    protected DialogPickerSettingsItem(string title, Func<string> getValue)
+    protected DialogPickerSettingsItemBase(string title, Func<string> getValue)
         : base(title, getValue)
     {
     }

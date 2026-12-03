@@ -11,7 +11,7 @@ namespace BrickController2.UI.Services.Settings;
 /// <summary>
 /// Picker row for the application language. Registered in Autofac as <see cref="ISettingsItem"/>.
 /// </summary>
-public class LanguageSettingsItem : DialogPickerSettingsItem
+public class LanguageSettingsItem : DialogPickerSettingsItemBase
 {
     private const int ProgressDialogDelayMs = 500;
 

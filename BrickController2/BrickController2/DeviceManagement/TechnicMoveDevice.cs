@@ -121,8 +121,21 @@ namespace BrickController2.DeviceManagement
         {
             CheckChannel(channel);
 
+            var baseAngle = Convert.ToInt32(value * 180);
             await SetupChannelForPortInformationAsync(channel, token);
-            await ResetServoAsync(channel, Convert.ToInt32(value * 180), token);
+            await ResetServoAsync(channel, baseAngle, token);
+
+            if (!_applyPlayVmMode && GetOutputType(channel) == ChannelOutputType.StepperMotor)
+            {
+                // reset position becomes the new stepper origin
+                _calibratedZeroAngles[channel] += baseAngle;
+                lock (_stepperLock)
+                {
+                    _stepperCounter[channel] = 0;
+                    _stepperRequested[channel] = 0;
+                    _lastStepperValues[channel] = Half.Zero;
+                }
+            }
         }
 
         protected override byte GetPortId(int channelIndex) => channelIndex switch

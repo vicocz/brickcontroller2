@@ -1726,6 +1726,15 @@ namespace BrickController2.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Light: Decrease brightness.
+        /// </summary>
+        internal static string PfxDecreaseBrightnessMacro {
+            get {
+                return ResourceManager.GetString("PfxDecreaseBrightnessMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Decrease volume.
         /// </summary>
         internal static string PfxDecreaseVolumeMacro {
@@ -1735,11 +1744,146 @@ namespace BrickController2.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Light: Increase brightness.
+        /// </summary>
+        internal static string PfxIncreaseBrightnessMacro {
+            get {
+                return ResourceManager.GetString("PfxIncreaseBrightnessMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Increase volume.
         /// </summary>
         internal static string PfxIncreaseVolumeMacro {
             get {
                 return ResourceManager.GetString("PfxIncreaseVolumeMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Broken light.
+        /// </summary>
+        internal static string PfxLightBrokenLightMacro {
+            get {
+                return ResourceManager.GetString("PfxLightBrokenLightMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Flash 50% (inverted).
+        /// </summary>
+        internal static string PfxLightFlash50NegMacro {
+            get {
+                return ResourceManager.GetString("PfxLightFlash50NegMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Flash 50%.
+        /// </summary>
+        internal static string PfxLightFlash50PosMacro {
+            get {
+                return ResourceManager.GetString("PfxLightFlash50PosMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Flicker.
+        /// </summary>
+        internal static string PfxLightFlickerMacro {
+            get {
+                return ResourceManager.GetString("PfxLightFlickerMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Gyralite (inverted).
+        /// </summary>
+        internal static string PfxLightGyraliteNegMacro {
+            get {
+                return ResourceManager.GetString("PfxLightGyraliteNegMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Gyralite.
+        /// </summary>
+        internal static string PfxLightGyralitePosMacro {
+            get {
+                return ResourceManager.GetString("PfxLightGyralitePosMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Laser pulse.
+        /// </summary>
+        internal static string PfxLightLaserPulseMacro {
+            get {
+                return ResourceManager.GetString("PfxLightLaserPulseMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Lighthouse.
+        /// </summary>
+        internal static string PfxLightLighthouseMacro {
+            get {
+                return ResourceManager.GetString("PfxLightLighthouseMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Photon torpedo.
+        /// </summary>
+        internal static string PfxLightPhotonTorpedoMacro {
+            get {
+                return ResourceManager.GetString("PfxLightPhotonTorpedoMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Random blink.
+        /// </summary>
+        internal static string PfxLightRandomBlinkMacro {
+            get {
+                return ResourceManager.GetString("PfxLightRandomBlinkMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Sci-fi engine glow.
+        /// </summary>
+        internal static string PfxLightScifiEngineGlowMacro {
+            get {
+                return ResourceManager.GetString("PfxLightScifiEngineGlowMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Sound modulated.
+        /// </summary>
+        internal static string PfxLightSoundModulatedMacro {
+            get {
+                return ResourceManager.GetString("PfxLightSoundModulatedMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Strobe (inverted).
+        /// </summary>
+        internal static string PfxLightStrobeNegMacro {
+            get {
+                return ResourceManager.GetString("PfxLightStrobeNegMacro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light: Strobe.
+        /// </summary>
+        internal static string PfxLightStrobePosMacro {
+            get {
+                return ResourceManager.GetString("PfxLightStrobePosMacro", resourceCulture);
             }
         }
         

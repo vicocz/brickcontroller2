@@ -28,9 +28,17 @@ public class HelpResourcesTests
     }
 
     [Fact]
-    public void Find_DoesNotEmbedIndexFilesAndTemplates()
+    public void Find_Home_ReturnsLanguageIndex()
     {
-        HelpResources.Find(new HelpTopic(""), CultureInfo.GetCultureInfo("en")).Should().BeNull();
+        var resource = HelpResources.Find(HelpTopic.Home, CultureInfo.GetCultureInfo("en"));
+
+        resource.Should().NotBeNull();
+        resource!.Replace('\\', '/').Should().Be("doc/en/README.md");
+    }
+
+    [Fact]
+    public void Find_DoesNotEmbedTemplates()
+    {
         HelpResources.Find(new HelpTopic("_template/device"), CultureInfo.GetCultureInfo("en")).Should().BeNull();
     }
 }

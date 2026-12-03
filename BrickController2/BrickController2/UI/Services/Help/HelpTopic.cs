@@ -13,6 +13,13 @@ public sealed record HelpTopic(string Path)
 
     private static readonly Regex CapitalLetter = new("(?<!^)([A-Z])", RegexOptions.Compiled);
 
+    /// <summary>
+    /// Documentation home page (doc/{language}/README.md).
+    /// </summary>
+    public static HelpTopic Home { get; } = new(string.Empty);
+
+    public bool IsHome => string.IsNullOrEmpty(Path);
+
     public static HelpTopic ForDevice(DeviceType deviceType)
         => new($"devices/{deviceType.ToString().ToLowerInvariant()}");
 

@@ -20,7 +20,6 @@ namespace BrickController2.UI.ViewModels
         private readonly IThemeService _themeService;
         private readonly ILocalizationService _localizationService;
         private readonly IInputDeviceService<OrientationSensorController> _orientationSensorService;
-        private readonly CreationListPageViewModel _parentViewModel;
         private readonly IDialogService _dialogService;
 
         public SettingsPageViewModel(
@@ -37,7 +36,6 @@ namespace BrickController2.UI.ViewModels
             _dialogService = dialogService;
             _localizationService = localizationService;
             _orientationSensorService = orientationSensorService;
-            _parentViewModel = parameters.Get<CreationListPageViewModel>("parent");
             SelectThemeCommand = new SafeCommand(SelectThemeAsync);
             SelectLanguageCommand = new SafeCommand(SelectAppLanguageAsync);
         }
@@ -131,8 +129,6 @@ namespace BrickController2.UI.ViewModels
 
                 // back to the previous page
                 await NavigationService.NavigateBackAsync();
-                // workaround for settings cmd available
-                _parentViewModel.OpenSettingsPageCommand.RaiseCanExecuteChanged();
             }
         }
     }

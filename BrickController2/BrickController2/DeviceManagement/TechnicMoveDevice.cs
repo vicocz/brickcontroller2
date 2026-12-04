@@ -46,7 +46,7 @@ namespace BrickController2.DeviceManagement
 
         private bool _applyPlayVmMode;
         private readonly int[] _calibratedZeroAngles = new int[3]; // zero ABS angles for steering ABC channels in non PLAYVM mode
-        private volatile bool _playVmBrakeRequested;
+        private sbyte _playVmBrakeRequested; // 0 = none, 1 = requested (accessed via Interlocked / Volatile)
         private TaskCompletionSource<bool>? _playVmCalibrationTcs;
 
         public TechnicMoveDevice(string name,
@@ -87,7 +87,7 @@ namespace BrickController2.DeviceManagement
             {
                 // reset drive value so any following input is detected as a change
                 _playVmValues.SetOutput(PLAYVM_CHANNEL_DRIVE, Half.Zero);
-                _playVmBrakeRequested = true;
+                Volatile.Write(ref _playVmBrakeRequested, 1);
                 return true;
             }
         }
@@ -142,7 +142,11 @@ namespace BrickController2.DeviceManagement
 
             bool SetPlayVmDriveOutput(Half value)
             {
-                _playVmBrakeRequested = false;
+                // a non-zero drive input overrides the brake; zero input must not cancel it
+                if (value != Half.Zero)
+                {
+                    Volatile.Write(ref _playVmBrakeRequested, 0);
+                }
                 return _playVmValues.SetOutput(PLAYVM_CHANNEL_DRIVE, value);
             }
         }
@@ -262,7 +266,7 @@ namespace BrickController2.DeviceManagement
         protected override void ResetOutputValues()
         {
             base.ResetOutputValues();
-            _playVmBrakeRequested = false;
+            Volatile.Write(ref _playVmBrakeRequested, 0);
             if (_applyPlayVmMode)
             {
                 _playVmValues.Initialize();
@@ -487,22 +491,27 @@ namespace BrickController2.DeviceManagement
         {
             try
             {
-                if (_playVmValues.TryGetValues(out var values) || _playVmBrakeRequested)
+                var brakeRequested = Interlocked.Exchange(ref _playVmBrakeRequested, 0) != 0;
+                if (_playVmValues.TryGetValues(out var values) || brakeRequested)
                 {
                     var maxServoAngle = GetMaxServoAngle(CHANNEL_C);
                     var speed = ToByte(values[PLAYVM_CHANNEL_DRIVE]);
                     var servoValue = maxServoAngle * (int)values[PLAYVM_CHANNEL_STEER] / 100;
-                    var vmCmd = _playVmBrakeRequested ? PLAYVM_LIGHTS_OFF_BREAK : PLAYVM_LIGHTS_OFF_OFF;
+                    var vmCmd = brakeRequested ? PLAYVM_LIGHTS_OFF_BREAK : PLAYVM_LIGHTS_OFF_OFF;
                     var playVmCmd = BuildPortOutput_PlayVm(speed, servoValue, vmCmd);
 
                     if (!await WriteAsync(playVmCmd, token))
                     {
+                        if (brakeRequested)
+                        {
+                            // retry the brake on the next iteration
+                            Volatile.Write(ref _playVmBrakeRequested, 1);
+                        }
                         await DelayAsync(token);
                         return false;
                     }
 
                     // commit when successfully sent
-                    _playVmBrakeRequested = false;
                     _playVmValues.Commit();
                 }
                 return true;

@@ -6,6 +6,7 @@ namespace BrickController2.Protocols;
 /// <summary>
 /// Contains implementation of Lego Wireless Protocol <see href="https://lego.github.io/lego-ble-wireless-protocol-docs/"/>
 /// Inspired by <see href="https://github.com/toorisrael/LEGO-Porsche-Controller/blob/main/utils/lwp3_definitions.py"/>
+/// This helped a lot as well: <see href="https://github.com/maxswinkels/42176-controller/blob/main/ecu/protocol.py"/>
 /// </summary>
 internal static class LegoWirelessProtocol
 {

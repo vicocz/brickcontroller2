@@ -25,7 +25,7 @@ See the [user guide](doc/en/README.md) for help on [devices](doc/en/README.md#de
 - Lego Boost Hub
 - Lego Technic Hub
 - Lego WeDo 2.0 Smart Hub
-- Lego Technic Move Hub (PLAYVM mode)
+- Lego Technic Move Hub
 - Lego Duplo Train Hub
 - Circuit Cubes
 - Mould King DIY Module

@@ -6,6 +6,7 @@ namespace BrickController2.Protocols;
 /// <summary>
 /// Contains implementation of Lego Wireless Protocol <see href="https://lego.github.io/lego-ble-wireless-protocol-docs/"/>
 /// Inspired by <see href="https://github.com/toorisrael/LEGO-Porsche-Controller/blob/main/utils/lwp3_definitions.py"/>
+/// This helped a lot as well: <see href="https://github.com/maxswinkels/42176-controller/blob/main/ecu/protocol.py"/>
 /// </summary>
 internal static class LegoWirelessProtocol
 {
@@ -47,12 +48,13 @@ internal static class LegoWirelessProtocol
 
     public const byte PORT_OUTPUT_SUBCOMMAND_WRITE_DIRECT = 0x51;
 
-    public const byte PORT_VALUE_OUTPUT_BRAKE = 0x00;
+    public const byte PORT_VALUE_OUTPUT_BRAKE = 0x7F;
 
     // - output / playvm command
     public const byte PORT_PLAYVM = 0x36;
 
     public const byte PLAYVM_LIGHTS_OFF_OFF = 0x04;
+    public const byte PLAYVM_LIGHTS_OFF_BREAK = 0x05;
     public const byte PLAYVM_CALIBRATE_STEERING = 0x08;
     public const byte PLAYVM_COMMAND = 0x10;
 

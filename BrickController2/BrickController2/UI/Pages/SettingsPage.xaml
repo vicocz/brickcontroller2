@@ -6,7 +6,7 @@
     xmlns:converters="clr-namespace:BrickController2.UI.Converters"
     xmlns:extensions="clr-namespace:BrickController2.UI.MarkupExtensions"
     xmlns:local="clr-namespace:BrickController2.UI.Pages"
-    xmlns:settings="clr-namespace:BrickController2.UI.Services.Settings"
+    xmlns:settings="clr-namespace:BrickController2.UI.ViewModels.Settings"
     xmlns:viewModels="clr-namespace:BrickController2.UI.ViewModels"
     x:Class="BrickController2.UI.Pages.SettingsPage"
     x:DataType="viewModels:SettingsPageViewModel"
@@ -19,21 +19,21 @@
             <converters:IsStringNotNullOrEmptyConverter x:Key="IsNotEmpty"/>
 
             <!-- Picker row: label, picker button, optional status line and divider -->
-            <DataTemplate x:Key="PickerTemplate" x:DataType="settings:ISettingsItem">
-                <Grid ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding IsVisible}">
+            <DataTemplate x:Key="PickerTemplate" x:DataType="settings:SettingsItemViewModel">
+                <Grid ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding Item.IsVisible}">
                     <Label Text="{Binding Title}" FontSize="Large" VerticalOptions="Center"/>
-                    <Button Grid.Column="1" Text="{Binding Value}" Command="{Binding Command}" Style="{StaticResource PickerButtonStyle}" HorizontalOptions="FillAndExpand"/>
+                    <Button Grid.Column="1" Text="{Binding Item.Value}" Command="{Binding Item.Command}" Style="{StaticResource PickerButtonStyle}" HorizontalOptions="FillAndExpand"/>
                     <!-- hidden when empty so rows without status get no extra gap -->
-                    <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Status}" IsVisible="{Binding Status, Converter={StaticResource IsNotEmpty}}" FontSize="Small" Margin="0,5,0,0"/>
+                    <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Item.Status}" IsVisible="{Binding Item.Status, Converter={StaticResource IsNotEmpty}}" FontSize="Small" Margin="0,5,0,0"/>
                     <BoxView Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource DividerBoxViewStyle}" Margin="5,10,5,10"/>
                 </Grid>
             </DataTemplate>
 
             <!-- Toggle row: label, switch and divider -->
-            <DataTemplate x:Key="ToggleTemplate" x:DataType="settings:ISettingsToggleItem">
-                <Grid ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto" IsVisible="{Binding IsVisible}">
+            <DataTemplate x:Key="ToggleTemplate" x:DataType="settings:SettingsToggleItemViewModel">
+                <Grid ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto" IsVisible="{Binding ToggleItem.IsVisible}">
                     <Label Text="{Binding Title}" FontSize="Large" VerticalOptions="Center"/>
-                    <Switch Grid.Column="1" IsToggled="{Binding IsToggled, Mode=TwoWay}" HorizontalOptions="End" VerticalOptions="Center"/>
+                    <Switch Grid.Column="1" IsToggled="{Binding ToggleItem.IsToggled, Mode=TwoWay}" HorizontalOptions="End" VerticalOptions="Center"/>
                     <BoxView Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource DividerBoxViewStyle}" Margin="5,10,5,10"/>
                 </Grid>
             </DataTemplate>
@@ -52,7 +52,7 @@
                 <ScrollView>
                     <VerticalStackLayout Margin="20" BindableLayout.ItemsSource="{Binding SettingsGroups}">
                         <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="settings:SettingsGroup">
+                            <DataTemplate x:DataType="settings:SettingsItemGroupViewModel">
                                 <VerticalStackLayout IsVisible="{Binding IsVisible}">
                                     <Label Text="{Binding Title}" FontSize="Medium" FontAttributes="Bold" Margin="0,10,0,10"/>
                                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}"

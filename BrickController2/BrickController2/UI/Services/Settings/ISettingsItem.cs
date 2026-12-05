@@ -12,9 +12,9 @@ namespace BrickController2.UI.Services.Settings;
 public interface ISettingsItem : INotifyPropertyChanged
 {
     /// <summary>
-    /// Label shown in the left column.
+    /// Translation key of the label shown in the left column; translated by the view model when displayed.
     /// </summary>
-    string Title { get; }
+    string TitleKey { get; }
 
     /// <summary>
     /// Text of the picker button shown in the right column.

@@ -32,7 +32,7 @@ public class LanguageSettingsItem : DialogPickerSettingsItemBase
         INavigationService navigationService,
         ITranslationService translationService,
         IApplication application)
-        : base(translationService.Translate("Language"), () => localizationService.CurrentLanguage.ToString())
+        : base("Language", () => localizationService.CurrentLanguage.ToString())
     {
         _localizationService = localizationService;
         _dialogService = dialogService;

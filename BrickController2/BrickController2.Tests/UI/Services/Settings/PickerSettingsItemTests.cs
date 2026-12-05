@@ -15,7 +15,7 @@ public class PickerSettingsItemTests
         var current = "A";
         var item = new PickerSettingsItem("Title", () => current, () => Task.CompletedTask);
 
-        item.Title.Should().Be("Title");
+        item.TitleKey.Should().Be("Title");
         item.Value.Should().Be("A");
         current = "B";
         item.Value.Should().Be("B");

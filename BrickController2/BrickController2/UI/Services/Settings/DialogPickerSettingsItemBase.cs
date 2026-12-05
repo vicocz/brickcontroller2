@@ -15,10 +15,10 @@ public abstract class DialogPickerSettingsItemBase : PickerSettingsItem
     /// <summary>
     /// Creates the row.
     /// </summary>
-    /// <param name="title">Already translated label.</param>
+    /// <param name="titleKey">Translation key of the label.</param>
     /// <param name="getValue">Returns the text for the picker button.</param>
-    protected DialogPickerSettingsItemBase(string title, Func<string> getValue)
-        : base(title, getValue)
+    protected DialogPickerSettingsItemBase(string titleKey, Func<string> getValue)
+        : base(titleKey, getValue)
     {
     }
 

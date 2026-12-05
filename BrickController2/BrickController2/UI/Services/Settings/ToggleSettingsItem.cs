@@ -19,13 +19,13 @@ public class ToggleSettingsItem : ISettingsToggleItem
     /// <summary>
     /// Creates the row.
     /// </summary>
-    /// <param name="title">Already translated label.</param>
+    /// <param name="titleKey">Translation key of the label.</param>
     /// <param name="isVisible">Returns whether the row is shown at all.</param>
     /// <param name="get">Reads the current switch state.</param>
     /// <param name="set">Writes a new switch state.</param>
-    public ToggleSettingsItem(string title, Func<bool> isVisible, Func<bool> get, Action<bool> set)
+    public ToggleSettingsItem(string titleKey, Func<bool> isVisible, Func<bool> get, Action<bool> set)
     {
-        Title = title;
+        TitleKey = titleKey;
         _isVisible = isVisible;
         _get = get;
         _set = set;
@@ -35,7 +35,7 @@ public class ToggleSettingsItem : ISettingsToggleItem
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <inheritdoc />
-    public string Title { get; }
+    public string TitleKey { get; }
 
     /// <inheritdoc />
     public bool IsVisible => _isVisible();

@@ -1,31 +1,35 @@
 // One group (header plus rows) of the settings page, built by the view model from ISettingsItem.GroupId.
+using BrickController2.UI.Services.Settings;
+using BrickController2.UI.Services.Translation;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 
-namespace BrickController2.UI.Services.Settings;
+namespace BrickController2.UI.ViewModels.Settings;
 
 /// <summary>
 /// Rows of the settings page that share the same <see cref="ISettingsItem.GroupId"/>, shown under one header.
 /// </summary>
-public class SettingsGroup : INotifyPropertyChanged
+public class SettingsItemGroupViewModel : INotifyPropertyChanged
 {
+    private readonly ITranslationService _translationService;
+
     /// <summary>
     /// Creates the group.
     /// </summary>
-    /// <param name="id">The shared <see cref="ISettingsItem.GroupId"/>.</param>
-    /// <param name="title">Already translated header text.</param>
+    /// <param name="id">The shared <see cref="ISettingsItem.GroupId"/>; also the translation key of the header.</param>
     /// <param name="items">Rows of the group in display order.</param>
-    public SettingsGroup(string id, string title, IReadOnlyList<ISettingsItem> items)
+    /// <param name="translationService">Resolves the header text.</param>
+    public SettingsItemGroupViewModel(string id, IReadOnlyList<SettingsItemViewModel> items, ITranslationService translationService)
     {
         Id = id;
-        Title = title;
         Items = items;
+        _translationService = translationService;
 
         // the header follows the visibility of the rows
         foreach (var item in items)
         {
-            item.PropertyChanged += OnItemPropertyChanged;
+            item.Item.PropertyChanged += OnItemPropertyChanged;
         }
     }
 
@@ -38,19 +42,19 @@ public class SettingsGroup : INotifyPropertyChanged
     public string Id { get; }
 
     /// <summary>
-    /// Header text.
+    /// Translated header text.
     /// </summary>
-    public string Title { get; }
+    public string Title => _translationService.Translate(Id);
 
     /// <summary>
     /// Rows of the group in display order.
     /// </summary>
-    public IReadOnlyList<ISettingsItem> Items { get; }
+    public IReadOnlyList<SettingsItemViewModel> Items { get; }
 
     /// <summary>
     /// Whether the group (header included) is shown: only if at least one row is visible.
     /// </summary>
-    public bool IsVisible => Items.Any(i => i.IsVisible);
+    public bool IsVisible => Items.Any(i => i.Item.IsVisible);
 
     private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

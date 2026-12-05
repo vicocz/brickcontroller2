@@ -18,12 +18,12 @@ public class PickerSettingsItem : ISettingsItem
     /// <summary>
     /// Creates the row.
     /// </summary>
-    /// <param name="title">Already translated label.</param>
+    /// <param name="titleKey">Translation key of the label.</param>
     /// <param name="getValue">Returns the text for the picker button.</param>
     /// <param name="onPressed">Executed when the button is pressed.</param>
-    public PickerSettingsItem(string title, Func<string> getValue, Func<Task> onPressed)
+    public PickerSettingsItem(string titleKey, Func<string> getValue, Func<Task> onPressed)
     {
-        Title = title;
+        TitleKey = titleKey;
         _getValue = getValue;
         _onPressed = onPressed;
         Command = new SafeCommand(OnPressedAsync);
@@ -32,10 +32,10 @@ public class PickerSettingsItem : ISettingsItem
     /// <summary>
     /// For derived rows that implement the press action by overriding <see cref="OnPressedAsync"/>.
     /// </summary>
-    /// <param name="title">Already translated label.</param>
+    /// <param name="titleKey">Translation key of the label.</param>
     /// <param name="getValue">Returns the text for the picker button.</param>
-    protected PickerSettingsItem(string title, Func<string> getValue)
-        : this(title, getValue, null!)
+    protected PickerSettingsItem(string titleKey, Func<string> getValue)
+        : this(titleKey, getValue, null!)
     {
     }
 
@@ -43,7 +43,7 @@ public class PickerSettingsItem : ISettingsItem
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <inheritdoc />
-    public string Title { get; }
+    public string TitleKey { get; }
 
     /// <inheritdoc />
     public string Value => _getValue();

@@ -1,7 +1,6 @@
 // Built-in settings row "Orientation Sensor": switch that enables the device orientation sensor as input.
 using BrickController2.InputDeviceManagement.Sensors;
 using BrickController2.PlatformServices.InputDeviceService;
-using BrickController2.UI.Services.Translation;
 
 namespace BrickController2.UI.Services.Settings;
 
@@ -15,10 +14,9 @@ public class OrientationSensorSettingsItem : ToggleSettingsItem
     /// Creates the row.
     /// </summary>
     public OrientationSensorSettingsItem(
-        IInputDeviceService<OrientationSensorController> sensorService,
-        ITranslationService translationService)
+        IInputDeviceService<OrientationSensorController> sensorService)
         : base(
-            translationService.Translate("OrientationSensor"),
+            "OrientationSensor",
             () => sensorService.IsSupported,
             () => sensorService.IsEnabled,
             value => sensorService.IsEnabled = value)

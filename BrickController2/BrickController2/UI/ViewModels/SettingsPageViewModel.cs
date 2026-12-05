@@ -1,6 +1,7 @@
 ﻿using BrickController2.UI.Services.Navigation;
 using BrickController2.UI.Services.Settings;
 using BrickController2.UI.Services.Translation;
+using BrickController2.UI.ViewModels.Settings;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -25,7 +26,10 @@ namespace BrickController2.UI.ViewModels
             // GroupBy keeps the order of first occurrence, so groups are ordered by their lowest row order
             SettingsGroups = SettingsItems
                 .GroupBy(i => i.GroupId)
-                .Select(g => new SettingsGroup(g.Key, translationService.Translate(g.Key), g.ToList()))
+                .Select(g => new SettingsItemGroupViewModel(
+                    g.Key,
+                    g.Select(i => SettingsItemViewModel.Create(i, translationService)).ToList(),
+                    translationService))
                 .ToList();
         }
 
@@ -37,7 +41,7 @@ namespace BrickController2.UI.ViewModels
         /// <summary>
         /// The rows grouped by <see cref="ISettingsItem.GroupId"/>, as shown on the page (header per group).
         /// </summary>
-        public IReadOnlyList<SettingsGroup> SettingsGroups { get; }
+        public IReadOnlyList<SettingsItemGroupViewModel> SettingsGroups { get; }
 
         public override void OnAppearing()
         {

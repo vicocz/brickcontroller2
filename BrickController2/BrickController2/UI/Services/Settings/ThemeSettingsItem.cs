@@ -20,7 +20,7 @@ public class ThemeSettingsItem : DialogPickerSettingsItemBase
     /// Creates the row.
     /// </summary>
     public ThemeSettingsItem(IThemeService themeService, IDialogService dialogService, ITranslationService translationService)
-        : base(translationService.Translate("Theme"), () => themeService.CurrentTheme.ToString())
+        : base("Theme", () => themeService.CurrentTheme.ToString())
     {
         _themeService = themeService;
         _dialogService = dialogService;

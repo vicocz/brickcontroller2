@@ -43,12 +43,12 @@ public class BuiltInSettingsItemTests
     {
         var theme = new ThemeSettingsItem(Mock.Of<IThemeService>(), _dialog.Object, _translation.Object);
         var language = new LanguageSettingsItem(Mock.Of<ILocalizationService>(), _dialog.Object, Mock.Of<INavigationService>(), _translation.Object, Mock.Of<IApplication>());
-        var orientation = new OrientationSensorSettingsItem(Mock.Of<IInputDeviceService<OrientationSensorController>>(), _translation.Object);
+        var orientation = new OrientationSensorSettingsItem(Mock.Of<IInputDeviceService<OrientationSensorController>>());
 
         new[] { theme.Order, language.Order, orientation.Order }.Should().BeInAscendingOrder().And.OnlyContain(o => o < 100);
-        theme.Title.Should().Be("Theme");
-        language.Title.Should().Be("Language");
-        orientation.Title.Should().Be("OrientationSensor");
+        theme.TitleKey.Should().Be("Theme");
+        language.TitleKey.Should().Be("Language");
+        orientation.TitleKey.Should().Be("OrientationSensor");
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class BuiltInSettingsItemTests
         var sensor = new Mock<IInputDeviceService<OrientationSensorController>>();
         sensor.SetupGet(s => s.IsSupported).Returns(supported);
 
-        new OrientationSensorSettingsItem(sensor.Object, _translation.Object).IsVisible.Should().Be(supported);
+        new OrientationSensorSettingsItem(sensor.Object).IsVisible.Should().Be(supported);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public class BuiltInSettingsItemTests
     {
         var sensor = new Mock<IInputDeviceService<OrientationSensorController>>();
         sensor.SetupProperty(s => s.IsEnabled);
-        var item = new OrientationSensorSettingsItem(sensor.Object, _translation.Object);
+        var item = new OrientationSensorSettingsItem(sensor.Object);
 
         item.IsToggled = true;
 

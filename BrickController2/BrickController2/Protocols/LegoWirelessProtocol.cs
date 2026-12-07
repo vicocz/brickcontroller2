@@ -53,8 +53,8 @@ internal static class LegoWirelessProtocol
     // - output / playvm command
     public const byte PORT_PLAYVM = 0x36;
 
+    public const byte PLAYVM_BRAKE = 0x01;
     public const byte PLAYVM_LIGHTS_OFF_OFF = 0x04;
-    public const byte PLAYVM_LIGHTS_OFF_BREAK = 0x05;
     public const byte PLAYVM_CALIBRATE_STEERING = 0x08;
     public const byte PLAYVM_COMMAND = 0x10;
 

@@ -954,4 +954,10 @@
   <data name="ShortMacro" xml:space="preserve">
     <value>M:</value>
   </data>
+  <data name="General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Input" xml:space="preserve">
+    <value>Input</value>
+  </data>
 </root>

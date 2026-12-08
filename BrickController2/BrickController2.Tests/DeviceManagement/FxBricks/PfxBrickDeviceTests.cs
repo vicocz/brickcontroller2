@@ -16,7 +16,7 @@ public class PfxBrickDeviceTests
         => new("PFx", "00:11:22:33:44:55", [], Mock.Of<IDeviceRepository>(), Mock.Of<IBluetoothLEService>());
 
     [Fact]
-    public void AvailableMacros_LightEffects_AreRepeatableChannelMacros()
+    public void AvailableMacros_LightEffects_AreToggleChannelMacros()
     {
         // Arrange
         var device = CreateDevice();
@@ -26,7 +26,7 @@ public class PfxBrickDeviceTests
 
         // Assert
         lightMacros.Should().HaveCount(14);
-        lightMacros.Should().OnlyContain(m => m.Scope == MacroScope.Channel && m.Kind == MacroKind.OneShot && m.Choices.Count == 10);
+        lightMacros.Should().OnlyContain(m => m.Scope == MacroScope.Channel && m.Kind == MacroKind.Toggle && m.Choices.Count == 10);
         lightMacros.Select(m => m.Id).Should().Contain(["LightFlash50Pos", "LightLighthouse", "LightSoundModulated"]);
         lightMacros.Select(m => m.Id).Should().NotContain("LightMotorModulated");
         lightMacros.Should().OnlyContain(m => m.Channels != null && m.Channels.SequenceEqual(new[] { 2, 3, 4, 5, 6, 7, 8, 9 }));

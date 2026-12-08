@@ -44,9 +44,9 @@ public interface ISettingsItem : INotifyPropertyChanged
     string GroupId => SettingsGroupIds.General;
 
     /// <summary>
-    /// Sort key of the row (ascending, ties keep registration order).
+    /// Sort key of the row within its group (ascending, ties keep registration order).
     /// The built-in rows use 0 (theme), 10 (language) and 20 (orientation sensor); the default of 100 places platform rows
-    /// after them, independent of the order in which Autofac modules were registered.
+    /// after built-in rows in the same group. Groups are positioned by their lowest row order, as described below.
     /// </summary>
     /// <remarks>
     /// The order also determines the position of the groups, as there is no separate group order:

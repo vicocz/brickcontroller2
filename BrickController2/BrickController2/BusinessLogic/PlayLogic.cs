@@ -1,11 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using BrickController2.CreationManagement;
 using BrickController2.DeviceManagement;
-using BrickController2.DeviceManagement.Macros;
 using BrickController2.PlatformServices.InputDevice;
 
 using static BrickController2.PlatformServices.InputDevice.InputDevices;
@@ -19,6 +16,7 @@ namespace BrickController2.BusinessLogic
         private readonly ICreationManager _creationManager;
         private readonly IDeviceManager _deviceManager;
         private readonly ISequencePlayer _sequencePlayer;
+        private readonly IMacroPlayer _macroPlayer;
 
         private readonly IDictionary<(string DeviceId, int Channel), float[]> _previousOutputs = new Dictionary<(string, int), float[]>();
         private readonly IDictionary<(string EventCode, string DeviceId, int Channel), float> _previousAxisOutputs = new Dictionary<(string, string, int), float>();
@@ -29,8 +27,10 @@ namespace BrickController2.BusinessLogic
         public PlayLogic(
             ICreationManager creationManager,
             IDeviceManager deviceManager,
-            ISequencePlayer sequencePlayer)
+            ISequencePlayer sequencePlayer,
+            IMacroPlayer macroPlayer)
         {
+            _macroPlayer = macroPlayer;
             _creationManager = creationManager;
             _deviceManager = deviceManager;
             _sequencePlayer = sequencePlayer;
@@ -83,7 +83,7 @@ namespace BrickController2.BusinessLogic
                 return _creationManager.Sequences.FirstOrDefault(s => s.Name == controllerAction.SequenceName) != null;
             }
 
-            if (controllerAction.ButtonType == ControllerButtonType.Macro)
+            if (controllerAction.UsesMacro)
             {
                 return device.AvailableMacros.Any(controllerAction.IsValidMacro);
             }
@@ -95,12 +95,14 @@ namespace BrickController2.BusinessLogic
         {
             _axisTriggerStates.Clear();
             _sequencePlayer.StartPlayer();
+            _macroPlayer.Start();
         }
 
         public void StopPlay()
         {
             _axisTriggerStates.Clear();
             _sequencePlayer.StopPlayer();
+            _ = _macroPlayer.StopAsync();
         }
 
         public void ProcessGameControllerEvent(InputDeviceEventArgs e)
@@ -141,7 +143,7 @@ namespace BrickController2.BusinessLogic
                                 {
                                     if (isPressed)
                                     {
-                                        InvokeMacro(controllerAction, device);
+                                        _macroPlayer.Invoke(device, controllerAction);
                                     }
                                     continue;
                                 }
@@ -154,6 +156,12 @@ namespace BrickController2.BusinessLogic
                                 if (controllerAction.AxisType == ControllerAxisType.Sequence)
                                 {
                                     ProcessAxisSequenceTrigger(gameControllerEvent.Key.EventCode, gameControllerEvent.Value, controllerAction);
+                                    continue;
+                                }
+
+                                if (controllerAction.AxisType == ControllerAxisType.Macro)
+                                {
+                                    ProcessAxisMacroTrigger(gameControllerEvent.Key.EventCode, gameControllerEvent.Value, controllerAction, device);
                                     continue;
                                 }
 
@@ -174,31 +182,6 @@ namespace BrickController2.BusinessLogic
         private static bool ShouldProcessButtonEvent(bool isPressed, ControllerAction controllerAction)
         {
             return controllerAction.ButtonType == ControllerButtonType.Normal || isPressed;
-        }
-
-        private static void InvokeMacro(ControllerAction action, Device device, CancellationToken token = default)
-        {
-            var macro = device.AvailableMacros.FirstOrDefault(m => m.Id == action.MacroId && m.Scope == action.MacroScope);
-            if (macro == null)
-            {
-                return;
-            }
-
-            _ = ExecuteMacroSafelyAsync();
-
-            async Task ExecuteMacroSafelyAsync()
-            {
-                try
-                {
-                    int? channel = macro.Scope == MacroScope.Channel ? action.Channel : null;
-                    var invocation = new MacroInvocation(macro.Id, action.MacroChoice, channel);
-                    await device.ExecuteMacroAsync(invocation, token);
-                }
-                catch
-                {
-                    // fire-and-forget: swallow macro execution errors
-                }
-            }
         }
 
         private float ProcessButtonEvent(bool isPressed, ControllerAction controllerAction, Device device)
@@ -318,6 +301,22 @@ namespace BrickController2.BusinessLogic
             {
                 _sequencePlayer.StopSequence(controllerAction.DeviceId, controllerAction.Channel);
             }
+        }
+
+        private void ProcessAxisMacroTrigger(string eventCode, float axisValue, ControllerAction controllerAction, Device device)
+        {
+            var key = (eventCode, controllerAction.DeviceId, controllerAction.Channel);
+            _axisTriggerStates.TryGetValue(key, out var wasActive);
+
+            var (isInDeadZone, normalizedValue) = NormalizeAxisValue(axisValue, controllerAction);
+            var isActive = !isInDeadZone && normalizedValue >= AXIS_TRIGGER_RATIO;
+            if (isActive == wasActive)
+            {
+                return;
+            }
+
+            _axisTriggerStates[key] = isActive;
+            _macroPlayer.SetActive(device, controllerAction, isActive);
         }
 
         private static (bool IsInDeadZone, float Value) NormalizeAxisValue(float axisValue, ControllerAction controllerAction)

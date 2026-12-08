@@ -4,10 +4,11 @@ using BrickController2.DeviceManagement;
 using BrickController2.DeviceManagement.Macros;
 using BrickController2.PlatformServices.InputDevice;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using System;
-using System.Collections.ObjectModel;
 using System.Threading;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace BrickController2.Tests.BusinessLogic;
@@ -22,18 +23,20 @@ public class PlayLogicTests
     private readonly Mock<IDeviceManager> _deviceManagerMock = new(MockBehavior.Strict);
     private readonly Mock<Device> _deviceMock;
     private readonly Mock<ISequencePlayer> _sequencePlayerMock = new(MockBehavior.Strict);
+    private readonly MacroPlayer _macroPlayer = new(NullLogger<MacroPlayer>.Instance);
     private readonly PlayLogic _playLogic;
 
     public PlayLogicTests()
     {
-        _creationManagerMock.SetupGet(cm => cm.Sequences).Returns(new ObservableCollection<Sequence>());
+        _creationManagerMock.SetupGet(cm => cm.Sequences).Returns([]);
         _deviceMock = new Mock<Device>("FakeDevice", "00:00:00:00:00:00", Mock.Of<IDeviceRepository>());
         _deviceManagerMock.Setup(dm => dm.GetDeviceById(DeviceId)).Returns(_deviceMock.Object);
 
         _playLogic = new PlayLogic(
             _creationManagerMock.Object,
             _deviceManagerMock.Object,
-            _sequencePlayerMock.Object);
+            _sequencePlayerMock.Object,
+            _macroPlayer);
     }
 
     [Fact]
@@ -475,6 +478,64 @@ public class PlayLogicTests
         _playLogic.ProcessGameControllerEvent(AxisEvent(0.7f));
 
         _sequencePlayerMock.Verify(sp => sp.StartSequence(DeviceId, 3, false, sequence), Times.Once);
+    }
+
+    [Fact]
+    public void ProcessGameControllerEvent_TogglesMacroOnAndOff_WhenToggleMacroButtonPressedTwice()
+    {
+        SetupToggleMacroDevice();
+        var action = CreateControllerAction(channel: 2, buttonType: ControllerButtonType.Macro, macroId: "toggle-1");
+        _playLogic.ActiveProfile = CreateProfile(CreateEvent(action));
+
+        _playLogic.ProcessGameControllerEvent(ButtonEvent(1f));
+        _playLogic.ProcessGameControllerEvent(ButtonEvent(1f));
+
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.DescriptorId == "toggle-1" && i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.DescriptorId == "toggle-1" && !i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void ProcessGameControllerEvent_SetsMacroActiveAndInactive_WhenAxisCrossesThreshold()
+    {
+        SetupToggleMacroDevice();
+        var action = CreateControllerAction(channel: 2, macroId: "toggle-1");
+        action.AxisType = ControllerAxisType.Macro;
+        _playLogic.ActiveProfile = CreateProfile(CreateEvent(action, InputDeviceEventType.Axis));
+
+        _playLogic.ProcessGameControllerEvent(AxisEvent(0.2f));
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.IsAny<MacroInvocation>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        _playLogic.ProcessGameControllerEvent(AxisEvent(0.8f));
+        _playLogic.ProcessGameControllerEvent(AxisEvent(0.9f));
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+
+        _playLogic.ProcessGameControllerEvent(AxisEvent(0.1f));
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => !i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+        _deviceMock.Verify(d => d.SetOutput(It.IsAny<int>(), It.IsAny<float>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task StopPlay_SwitchesActiveToggleMacroOff()
+    {
+        SetupToggleMacroDevice();
+        _sequencePlayerMock.Setup(sp => sp.StartPlayer());
+        _sequencePlayerMock.Setup(sp => sp.StopPlayer());
+        var action = CreateControllerAction(channel: 2, buttonType: ControllerButtonType.Macro, macroId: "toggle-1");
+        _playLogic.ActiveProfile = CreateProfile(CreateEvent(action));
+        _playLogic.StartPlay();
+        _playLogic.ProcessGameControllerEvent(ButtonEvent(1f));
+
+        _playLogic.StopPlay();
+        await _macroPlayer.StopAsync();
+
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => !i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private void SetupToggleMacroDevice()
+    {
+        _deviceMock.SetupGet(d => d.AvailableMacros)
+            .Returns([new MacroDescriptor("toggle-1", "name-key", MacroScope.Channel, MacroKind.Toggle)]);
+        _deviceMock.Setup(d => d.ExecuteMacroAsync(It.IsAny<MacroInvocation>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
     }
 
     private Sequence SetupAxisSequenceAction(bool isInvert = false, int deadZonePercent = 0)

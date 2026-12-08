@@ -194,6 +194,9 @@
                                 <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding Action.AxisType}" Value="{x:Static creationManagement:ControllerAxisType.Sequence}">
                                     <Setter Property="IsVisible" Value="True"/>
                                 </DataTrigger>
+                                <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding Action.AxisType}" Value="{x:Static creationManagement:ControllerAxisType.Macro}">
+                                    <Setter Property="IsVisible" Value="True"/>
+                                </DataTrigger>
                             </VerticalStackLayout.Triggers>
                             <Grid ColumnSpacing="6">
                                 <Grid.Triggers>
@@ -248,6 +251,13 @@
                                         </MultiTrigger.Conditions>
                                         <Setter Property="IsVisible" Value="True"/>
                                     </MultiTrigger>
+                                    <MultiTrigger TargetType="VerticalStackLayout">
+                                        <MultiTrigger.Conditions>
+                                            <BindingCondition Binding="{Binding Action.AxisType}" Value="{x:Static creationManagement:ControllerAxisType.Macro}"/>
+                                            <BindingCondition Binding="{Binding HasMacros}" Value="True"/>
+                                        </MultiTrigger.Conditions>
+                                        <Setter Property="IsVisible" Value="True"/>
+                                    </MultiTrigger>
                                 </VerticalStackLayout.Triggers>
                                 <Grid ColumnSpacing="6" ColumnDefinitions="2*,3*" RowDefinitions="*,*">
                                     <Label Grid.Column="0" Grid.Row="0" Text="{extensions:Translate Macro}" VerticalOptions="Center"/>
@@ -291,6 +301,9 @@
                                     <Setter Property="IsVisible" Value="True"/>
                                 </DataTrigger>
                                 <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding Action.AxisType}" Value="{x:Static creationManagement:ControllerAxisType.Sequence}">
+                                    <Setter Property="IsVisible" Value="False"/>
+                                </DataTrigger>
+                                <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding Action.AxisType}" Value="{x:Static creationManagement:ControllerAxisType.Macro}">
                                     <Setter Property="IsVisible" Value="False"/>
                                 </DataTrigger>
                             </VerticalStackLayout.Triggers>

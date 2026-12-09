@@ -138,7 +138,7 @@ namespace BrickController2.UI.ViewModels
             _inputDeviceEventService.InputDeviceEvent -= GameControllerEventHandler!;
 
             UnsubscribeFromBuWizz2Devices();
-            StopPlay();
+            await StopPlayAsync();
 
             if (_connectionTokenSource != null && _connectionTask != null)
             {
@@ -179,7 +179,7 @@ namespace BrickController2.UI.ViewModels
                 var deviceToConnectTo = GetNextDeviceToConnectTo();
                 if (deviceToConnectTo != null)
                 {
-                    StopPlay();
+                    await StopPlayAsync();
 
                     var connectionResult = DeviceConnectionResult.Ok;
 
@@ -275,9 +275,9 @@ namespace BrickController2.UI.ViewModels
             _playLogic.StartPlay();
         }
 
-        private void StopPlay()
+        private async Task StopPlayAsync()
         {
-            _playLogic.StopPlay();
+            await _playLogic.StopPlayAsync();
             // reenable screen locking/turning off 
             Microsoft.Maui.Devices.DeviceDisplay.KeepScreenOn = false;
         }

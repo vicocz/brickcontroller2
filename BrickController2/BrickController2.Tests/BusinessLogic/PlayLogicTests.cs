@@ -515,7 +515,7 @@ public class PlayLogicTests
     }
 
     [Fact]
-    public async Task StopPlay_SwitchesActiveToggleMacroOff()
+    public async Task StopPlayAsync_SwitchesActiveToggleMacroOff()
     {
         SetupToggleMacroDevice();
         _sequencePlayerMock.Setup(sp => sp.StartPlayer());
@@ -525,7 +525,7 @@ public class PlayLogicTests
         _playLogic.StartPlay();
         _playLogic.ProcessGameControllerEvent(ButtonEvent(1f));
 
-        _playLogic.StopPlay();
+        await _playLogic.StopPlayAsync();
         await _macroPlayer.StopAsync();
 
         _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => !i.IsActive == true), It.IsAny<CancellationToken>()), Times.Once);

@@ -21,7 +21,7 @@ namespace BrickController2.BusinessLogic
         private readonly IDictionary<(string DeviceId, int Channel), float[]> _previousOutputs = new Dictionary<(string, int), float[]>();
         private readonly IDictionary<(string EventCode, string DeviceId, int Channel), float> _previousAxisOutputs = new Dictionary<(string, string, int), float>();
         private readonly IDictionary<(string DeviceId, int Channel), bool> _disabledOutputForAxises = new Dictionary<(string, int), bool>();
-        private readonly IDictionary<(string EventCode, string DeviceId, int Channel), bool> _axisTriggerStates = new Dictionary<(string, string, int), bool>();
+        private readonly IDictionary<(string ControllerId, string EventCode, string DeviceId, int Channel), bool> _axisTriggerStates = new Dictionary<(string, string, string, int), bool>();
         private readonly IDictionary<(string DeviceId, int Channel), IDictionary<(InputDeviceEventType EventType, string EventCode), float>> _axisOutputValues = new Dictionary<(string, int), IDictionary<(InputDeviceEventType, string), float>>();
 
         public PlayLogic(
@@ -277,7 +277,7 @@ namespace BrickController2.BusinessLogic
 
         private void ProcessAxisSequenceTrigger(string eventCode, float axisValue, ControllerAction controllerAction)
         {
-            var key = (eventCode, controllerAction.DeviceId, controllerAction.Channel);
+            var key = (controllerAction.ControllerId, eventCode, controllerAction.DeviceId, controllerAction.Channel);
             _axisTriggerStates.TryGetValue(key, out var wasActive);
 
             var (isInDeadZone, normalizedValue) = NormalizeAxisValue(axisValue, controllerAction);
@@ -305,7 +305,7 @@ namespace BrickController2.BusinessLogic
 
         private void ProcessAxisMacroTrigger(string eventCode, float axisValue, ControllerAction controllerAction, Device device)
         {
-            var key = (eventCode, controllerAction.DeviceId, controllerAction.Channel);
+            var key = (controllerAction.ControllerId, eventCode, controllerAction.DeviceId, controllerAction.Channel);
             _axisTriggerStates.TryGetValue(key, out var wasActive);
 
             var (isInDeadZone, normalizedValue) = NormalizeAxisValue(axisValue, controllerAction);

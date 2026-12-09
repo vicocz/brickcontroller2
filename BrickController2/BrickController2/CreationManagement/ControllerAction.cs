@@ -153,6 +153,10 @@ namespace BrickController2.CreationManagement
         [JsonIgnore]
         internal bool UsesMacro => ButtonType == ControllerButtonType.Macro || AxisType == ControllerAxisType.Macro;
 
+        [Ignore]
+        [JsonIgnore]
+        internal string ControllerId => ControllerEvent?.ControllerId ?? string.Empty;
+
         public override string ToString()
         {
             return HasChannel

@@ -1,4 +1,4 @@
-using BrickController2.BusinessLogic;
+﻿using BrickController2.BusinessLogic;
 using BrickController2.CreationManagement;
 using BrickController2.DeviceManagement;
 using BrickController2.DeviceManagement.Macros;
@@ -531,6 +531,38 @@ public class PlayLogicTests
         _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => !i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public void ProcessGameControllerEvent_TracksAxisSequenceTriggerPerController_WhenSameAxisMappedOnTwoControllers()
+    {
+        const string secondControllerId = "controller-2";
+        var sequence = SetupAxisSequenceAction();
+        _playLogic.ActiveProfile = CreateAxisSequenceProfile(ControllerId, secondControllerId);
+
+        _playLogic.ProcessGameControllerEvent(AxisEvent(0.8f));
+        _playLogic.ProcessGameControllerEvent(AxisEvent(0.8f, secondControllerId));
+
+        _sequencePlayerMock.Verify(sp => sp.StartSequence(DeviceId, 3, false, sequence), Times.Exactly(2));
+        _sequencePlayerMock.Verify(sp => sp.StopSequence(It.IsAny<string>(), It.IsAny<int>()), Times.Never);
+
+        _playLogic.ProcessGameControllerEvent(AxisEvent(0.1f));
+
+        _sequencePlayerMock.Verify(sp => sp.StopSequence(DeviceId, 3), Times.Once);
+    }
+
+    private static ControllerProfile CreateAxisSequenceProfile(params string[] controllerIds)
+    {
+        var profile = new ControllerProfile();
+        foreach (var controllerId in controllerIds)
+        {
+            var action = CreateControllerAction(channel: 3, sequenceName: "seq-1");
+            action.AxisType = ControllerAxisType.Sequence;
+            var controllerEvent = CreateEvent(action, InputDeviceEventType.Axis, controllerId);
+            action.ControllerEvent = controllerEvent;
+            profile.ControllerEvents.Add(controllerEvent);
+        }
+        return profile;
+    }
+
     private void SetupToggleMacroDevice()
     {
         _deviceMock.SetupGet(d => d.AvailableMacros)
@@ -553,8 +585,8 @@ public class PlayLogicTests
         return sequence;
     }
 
-    private static InputDeviceEventArgs AxisEvent(float value)
-        => new(ControllerId, InputDeviceEventType.Axis, EventCode, value);
+    private static InputDeviceEventArgs AxisEvent(float value, string controllerId = ControllerId)
+        => new(controllerId, InputDeviceEventType.Axis, EventCode, value);
 
     private static InputDeviceEventArgs ButtonEvent(float value)
         => new(ControllerId, InputDeviceEventType.Button, EventCode, value);

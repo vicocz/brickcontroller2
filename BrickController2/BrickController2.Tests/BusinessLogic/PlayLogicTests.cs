@@ -490,8 +490,8 @@ public class PlayLogicTests
         _playLogic.ProcessGameControllerEvent(ButtonEvent(1f));
         _playLogic.ProcessGameControllerEvent(ButtonEvent(1f));
 
-        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.DescriptorId == "toggle-1" && i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
-        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.DescriptorId == "toggle-1" && !i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.DescriptorId == "toggle-1" && i.IsActive == true), It.IsAny<CancellationToken>()), Times.Once);
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.DescriptorId == "toggle-1" && i.IsActive == false), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -507,10 +507,10 @@ public class PlayLogicTests
 
         _playLogic.ProcessGameControllerEvent(AxisEvent(0.8f));
         _playLogic.ProcessGameControllerEvent(AxisEvent(0.9f));
-        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.IsActive == true), It.IsAny<CancellationToken>()), Times.Once);
 
         _playLogic.ProcessGameControllerEvent(AxisEvent(0.1f));
-        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => !i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => !i.IsActive == true), It.IsAny<CancellationToken>()), Times.Once);
         _deviceMock.Verify(d => d.SetOutput(It.IsAny<int>(), It.IsAny<float>()), Times.Never);
     }
 
@@ -528,7 +528,7 @@ public class PlayLogicTests
         _playLogic.StopPlay();
         await _macroPlayer.StopAsync();
 
-        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => !i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+        _deviceMock.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => !i.IsActive == true), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

@@ -26,7 +26,7 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert
-        device.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.DescriptorId == "m" && i.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+        device.Verify(d => d.ExecuteMacroAsync(It.Is<MacroInvocation>(i => i.DescriptorId == "m" && i.IsActive == null), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -101,11 +101,11 @@ public class MacroPlayerTests
         device.Setup(d => d.ExecuteMacroAsync(It.IsAny<MacroInvocation>(), It.IsAny<CancellationToken>()))
             .Returns<MacroInvocation, CancellationToken>(async (i, _) =>
             {
-                if (i.IsActive)
+                if (i.IsActive == true)
                 {
                     await gate.Task;
                 }
-                order.Add(i.IsActive);
+                order.Add(i.IsActive == true);
                 return true;
             });
 
@@ -135,7 +135,7 @@ public class MacroPlayerTests
         device.Setup(d => d.ExecuteMacroAsync(It.IsAny<MacroInvocation>(), It.IsAny<CancellationToken>()))
             .Returns<MacroInvocation, CancellationToken>((i, _) =>
             {
-                recorded.Add(i.IsActive);
+                recorded.Add(i.IsActive ?? false);
                 return Task.FromResult(true);
             });
         return device;

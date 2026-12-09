@@ -1,6 +1,7 @@
 ﻿using BrickController2.CreationManagement;
 using BrickController2.DeviceManagement.IO;
 using BrickController2.DeviceManagement.Lego;
+using BrickController2.DeviceManagement.Macros;
 using BrickController2.PlatformServices.BluetoothLE;
 using BrickController2.Settings;
 using System;
@@ -26,6 +27,17 @@ namespace BrickController2.DeviceManagement
         private const int PLAYVM_CHANNEL_DRIVE = 0;
         private const int PLAYVM_CHANNEL_STEER = 1;
         private const string EnablePlayVmSettingName = "PlayVmEnabled";
+        private const string BrakeMacroId = "Brake";
+        private const string BrakeMacroNameKey = "TechnicMoveBrakeMacro";
+
+        private static readonly IReadOnlyList<MacroDescriptor> PlayVmMacros =
+        [
+            new MacroDescriptor(id: BrakeMacroId,
+                nameKey: BrakeMacroNameKey,
+                scope: MacroScope.Channel,
+                kind: MacroKind.OneShot,
+                channels: [CHANNEL_VM]),
+        ];
 
         private readonly OutputValuesGroup<Half> _outputValues = new(9);
         private readonly OutputValuesGroup<Half> _playVmValues = new(2);
@@ -33,6 +45,9 @@ namespace BrickController2.DeviceManagement
 
         private bool _applyPlayVmMode;
         private readonly int[] _calibratedZeroAngles = new int[3]; // zero ABS angles for steering ABC channels in non PLAYVM mode
+        private readonly Lock _playVmLock = new();
+        private bool _playVmBraking;       // latched brake state (held until non-zero drive input), guarded by _playVmLock
+        private bool _playVmBrakePending;  // brake frame not yet delivered, guarded by _playVmLock
         private TaskCompletionSource<bool>? _playVmCalibrationTcs;
 
         public TechnicMoveDevice(string name,
@@ -50,6 +65,37 @@ namespace BrickController2.DeviceManagement
         public override int NumberOfChannels => 9;
 
         public bool EnablePlayVmMode => GetSettingValue(EnablePlayVmSettingName, true);
+
+        public override bool SupportsMacros => EnablePlayVmMode;
+        public override IReadOnlyList<MacroDescriptor> AvailableMacros => EnablePlayVmMode ? PlayVmMacros : [];
+
+        public override async Task<bool> ExecuteMacroAsync(MacroInvocation invocation, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+
+            if (invocation.DescriptorId == BrakeMacroId && invocation.Channel is int channel)
+            {
+                return channel switch
+                {
+                    CHANNEL_VM when _applyPlayVmMode => SetPlayVmBreak(),
+                    _ => false,
+                };
+            }
+
+            return false;
+
+            bool SetPlayVmBreak()
+            {
+                lock (_playVmLock)
+                {
+                    // pending zero (never sent while braking) ensures resumed input is detected as a change
+                    _playVmValues.SetOutput(PLAYVM_CHANNEL_DRIVE, Half.Zero);
+                    _playVmBraking = true;
+                    _playVmBrakePending = true;
+                }
+                return true;
+            }
+        }
 
         public override bool CanAutoCalibrateOutput(int channel) => false;
         public override bool CanResetOutput(int channel) => channel == CHANNEL_C; // only C channel supports reset
@@ -88,7 +134,7 @@ namespace BrickController2.DeviceManagement
             _ = channel switch
             {
                 // store A+B virtual channel value for PLAYVM
-                CHANNEL_VM => _playVmValues.SetOutput(PLAYVM_CHANNEL_DRIVE, rawValue),
+                CHANNEL_VM => SetPlayVmDriveOutput(rawValue),
                 // store C channel value for PLAYVM
                 CHANNEL_C when _applyPlayVmMode => _playVmValues.SetOutput(PLAYVM_CHANNEL_STEER, rawValue),
                 // stepper channels are tracked independently of the output batch
@@ -98,6 +144,20 @@ namespace BrickController2.DeviceManagement
                 // rest of ports: such as A, B or C when not in PLAYVM mode (incl. stepper) - use value as is
                 _ => _outputValues.SetOutput(CheckChannel(channel), rawValue)
             };
+
+            bool SetPlayVmDriveOutput(Half value)
+            {
+                lock (_playVmLock)
+                {
+                    // only non-zero drive input releases the brake; zero input must not cancel it
+                    if (value != Half.Zero)
+                    {
+                        _playVmBraking = false;
+                        _playVmBrakePending = false;
+                    }
+                    return _playVmValues.SetOutput(PLAYVM_CHANNEL_DRIVE, value);
+                }
+            }
         }
 
         private bool SetStepperOutput(int channel, Half value)
@@ -215,6 +275,11 @@ namespace BrickController2.DeviceManagement
         protected override void ResetOutputValues()
         {
             base.ResetOutputValues();
+            lock (_playVmLock)
+            {
+                _playVmBraking = false;
+                _playVmBrakePending = false;
+            }
             if (_applyPlayVmMode)
             {
                 _playVmValues.Initialize();
@@ -439,12 +504,42 @@ namespace BrickController2.DeviceManagement
         {
             try
             {
+                bool braking, brakePending;
+                lock (_playVmLock)
+                {
+                    braking = _playVmBraking;
+                    brakePending = _playVmBrakePending;
+                }
+
+                if (braking)
+                {
+                    if (brakePending)
+                    {
+                        // dedicated brake frame - hub ignores steering while braking
+                        var brakeCmd = BuildPortOutput_PlayVm(0, 0, PLAYVM_BRAKE | PLAYVM_LIGHTS_OFF_OFF);
+                        if (!await WriteAsync(brakeCmd, token))
+                        {
+                            // still pending -> retried next iteration unless released meanwhile
+                            await DelayAsync(token);
+                            return false;
+                        }
+
+                        lock (_playVmLock)
+                        {
+                            _playVmBrakePending = false;
+                        }
+                    }
+
+                    // hold the brake: any normal drive frame would release it
+                    return true;
+                }
+
                 if (_playVmValues.TryGetValues(out var values))
                 {
                     var maxServoAngle = GetMaxServoAngle(CHANNEL_C);
                     var speed = ToByte(values[PLAYVM_CHANNEL_DRIVE]);
                     var servoValue = maxServoAngle * (int)values[PLAYVM_CHANNEL_STEER] / 100;
-                    var playVmCmd = BuildPortOutput_PlayVm(speed, servoValue);
+                    var playVmCmd = BuildPortOutput_PlayVm(speed, servoValue, PLAYVM_LIGHTS_OFF_OFF);
 
                     if (!await WriteAsync(playVmCmd, token))
                     {

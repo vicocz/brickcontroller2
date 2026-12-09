@@ -15,14 +15,15 @@ internal sealed class MacroPlayer(ILogger<MacroPlayer> logger) : IMacroPlayer
 {
     private readonly ILogger _logger = logger;
     private readonly Lock _lock = new();
-    private readonly Dictionary<(string DeviceId, string MacroId, int? Channel, MacroChoiceValue Choice), (Device Device, MacroInvocation Invocation)> _active = [];
-    private readonly Dictionary<string, Task> _queues = [];
+    // toggles the device has confirmed as ON; decisions are taken when a job runs on the device queue
+    private readonly Dictionary<(string DeviceId, string MacroId, int? Channel, MacroChoiceValue Choice), MacroInvocation> _confirmed = [];
+    private readonly Dictionary<string, (Device Device, Task Tail)> _queues = [];
 
     public void Start()
     {
         lock (_lock)
         {
-            _active.Clear();
+            _confirmed.Clear();
         }
     }
 
@@ -31,12 +32,11 @@ internal sealed class MacroPlayer(ILogger<MacroPlayer> logger) : IMacroPlayer
         Task[] pending;
         lock (_lock)
         {
-            foreach (var (device, invocation) in _active.Values.ToArray())
+            foreach (var (device, _) in _queues.Values.ToArray())
             {
-                Enqueue(device, invocation with { IsActive = false });
+                Enqueue(device, () => SwitchOffAllAsync(device));
             }
-            _active.Clear();
-            pending = [.. _queues.Values];
+            pending = [.. _queues.Values.Select(q => q.Tail)];
         }
 
         return Task.WhenAll(pending);
@@ -54,11 +54,11 @@ internal sealed class MacroPlayer(ILogger<MacroPlayer> logger) : IMacroPlayer
         {
             if (macro.Kind == MacroKind.Toggle)
             {
-                SetActiveCore(device, invocation, !_active.ContainsKey(GetKey(device, invocation)));
+                Enqueue(device, () => SetStateAsync(device, invocation, null));
             }
             else
             {
-                Enqueue(device, invocation);
+                Enqueue(device, () => ExecuteSafelyAsync(device, invocation));
             }
         }
     }
@@ -75,11 +75,11 @@ internal sealed class MacroPlayer(ILogger<MacroPlayer> logger) : IMacroPlayer
         {
             if (macro.Kind == MacroKind.Toggle)
             {
-                SetActiveCore(device, invocation, active);
+                Enqueue(device, () => SetStateAsync(device, invocation, active));
             }
             else if (active)
             {
-                Enqueue(device, invocation);
+                Enqueue(device, () => ExecuteSafelyAsync(device, invocation));
             }
         }
     }
@@ -110,51 +110,87 @@ internal sealed class MacroPlayer(ILogger<MacroPlayer> logger) : IMacroPlayer
     private static (string, string, int?, MacroChoiceValue) GetKey(Device device, MacroInvocation invocation)
         => (device.Id, invocation.DescriptorId, invocation.Channel, invocation.ChoiceValue);
 
-    private void SetActiveCore(Device device, MacroInvocation invocation, bool active)
+    // runs on the device queue; active == null flips the confirmed state
+    private async Task SetStateAsync(Device device, MacroInvocation invocation, bool? active)
     {
         var key = GetKey(device, invocation);
-        if (_active.ContainsKey(key) == active)
+        bool isActive;
+        lock (_lock)
+        {
+            isActive = _confirmed.ContainsKey(key);
+        }
+
+        var target = active ?? !isActive;
+        if (target == isActive)
         {
             return;
         }
 
-        invocation = invocation with { IsActive = active };
-        if (active)
+        invocation = invocation with { IsActive = target };
+        if (!await ExecuteSafelyAsync(device, invocation))
         {
-            _active[key] = (device, invocation);
-        }
-        else
-        {
-            _active.Remove(key);
+            return;
         }
 
-        Enqueue(device, invocation);
+        lock (_lock)
+        {
+            if (target)
+            {
+                _confirmed[key] = invocation;
+            }
+            else
+            {
+                _confirmed.Remove(key);
+            }
+        }
+    }
+
+    private async Task SwitchOffAllAsync(Device device)
+    {
+        MacroInvocation[] active;
+        lock (_lock)
+        {
+            active = [.. _confirmed.Where(e => e.Key.DeviceId == device.Id).Select(e => e.Value)];
+        }
+
+        foreach (var invocation in active)
+        {
+            await SetStateAsync(device, invocation, false);
+        }
     }
 
     // one queue per device: calls to the same device are serialized, different devices do not block each other
-    private void Enqueue(Device device, MacroInvocation invocation)
+    private void Enqueue(Device device, Func<Task> job)
     {
-        _queues.TryGetValue(device.Id, out var tail);
+        _queues.TryGetValue(device.Id, out var queue);
 
         // idle queue: start right away (runs synchronously until the first await)
-        _queues[device.Id] = tail is null || tail.IsCompleted
-            ? ExecuteSafelyAsync(device, invocation)
-            : tail.ContinueWith(_ => ExecuteSafelyAsync(device, invocation), TaskScheduler.Default).Unwrap();
+        var tail = queue.Tail is null || queue.Tail.IsCompleted
+            ? job()
+            : queue.Tail.ContinueWith(_ => job(), TaskScheduler.Default).Unwrap();
+        _queues[device.Id] = (device, tail);
     }
 
-    private async Task ExecuteSafelyAsync(Device device, MacroInvocation invocation)
+    private async Task<bool> ExecuteSafelyAsync(Device device, MacroInvocation invocation)
     {
         try
         {
             _logger.LogDebug("Executing macro [{macroId}] on device [{deviceId}] [Channel:{channel}, Choice:{choice}, IsActive:{isActive}].",
                 invocation.DescriptorId, device.Id, invocation.Channel, invocation.ChoiceValue, invocation.IsActive);
-            await device.ExecuteMacroAsync(invocation, CancellationToken.None);
+            if (await device.ExecuteMacroAsync(invocation, CancellationToken.None))
+            {
+                return true;
+            }
+
+            _logger.LogWarning("Macro [{macroId}] on device [{deviceId}] was not executed.",
+                invocation.DescriptorId, device.Id);
         }
         catch (Exception ex)
         {
             // fire-and-forget: swallow macro execution errors
-            _logger.LogError(ex, "Failed to execute macro [{macroId}] on device [{deviceId}].",
-                invocation.DescriptorId, device.Id);
+            _logger.LogError(ex, "Failed to execute macro [{macroId}] on device [{deviceId}].", invocation.DescriptorId, device.Id);
         }
+
+        return false;
     }
 }

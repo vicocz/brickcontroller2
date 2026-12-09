@@ -119,6 +119,136 @@ public class MacroPlayerTests
         Assert.Equal([true, false], order);
     }
 
+    [Fact]
+    public async Task StopAsync_FailedOff_RetriesOnNextStop()
+    {
+        // Arrange
+        var calls = new List<bool>();
+        var device = CreateDevice("dev-1", MacroKind.Toggle, calls, i => i.IsActive == true || calls.Count > 2);
+        _player.SetActive(device.Object, CreateAction(), true);
+
+        // Act
+        await _player.StopAsync();
+        await _player.StopAsync();
+        await _player.StopAsync();
+
+        // Assert - on, failed off, successful off, nothing left to stop
+        Assert.Equal([true, false, false], calls);
+    }
+
+    [Fact]
+    public async Task SetActive_FailedOn_AllowsRetry()
+    {
+        // Arrange
+        var calls = new List<bool>();
+        var device = CreateDevice("dev-1", MacroKind.Toggle, calls, _ => calls.Count > 1);
+
+        // Act
+        _player.SetActive(device.Object, CreateAction(), true);
+        await _player.StopAsync();
+        _player.SetActive(device.Object, CreateAction(), true);
+        await _player.StopAsync();
+
+        // Assert - failed on (not tracked, so no off), retried on, off by stop
+        Assert.Equal([true, true, false], calls);
+    }
+
+    [Fact]
+    public async Task SetActive_ThrowingOn_AllowsRetry()
+    {
+        // Arrange
+        var calls = new List<bool>();
+        var device = CreateDevice("dev-1", MacroKind.Toggle, calls, _ => calls.Count > 1 ? true : throw new System.InvalidOperationException());
+
+        // Act
+        _player.SetActive(device.Object, CreateAction(), true);
+        await _player.StopAsync();
+        _player.SetActive(device.Object, CreateAction(), true);
+        await _player.StopAsync();
+
+        // Assert
+        Assert.Equal([true, true, false], calls);
+    }
+
+    [Fact]
+    public async Task SetActive_FailedOnWithOffQueued_SkipsOff()
+    {
+        // Arrange
+        var order = new List<bool>();
+        var gate = new TaskCompletionSource();
+        var device = new Mock<Device>("dev", "00:00:00:00:00:00", Mock.Of<IDeviceRepository>());
+        device.SetupGet(d => d.AvailableMacros).Returns([new MacroDescriptor("m", "k", MacroScope.Device, MacroKind.Toggle)]);
+        device.Setup(d => d.ExecuteMacroAsync(It.IsAny<MacroInvocation>(), It.IsAny<CancellationToken>()))
+            .Returns<MacroInvocation, CancellationToken>(async (i, _) =>
+            {
+                if (i.IsActive == true)
+                {
+                    await gate.Task;
+                    order.Add(true);
+                    return false;
+                }
+                order.Add(false);
+                return true;
+            });
+
+        // Act
+        _player.SetActive(device.Object, CreateAction(), true);
+        _player.SetActive(device.Object, CreateAction(), false);
+        gate.SetResult();
+        await _player.StopAsync();
+        await _player.StopAsync();
+
+        // Assert - ON failed, so the device was never on and the queued OFF is skipped
+        Assert.Equal([true], order);
+    }
+
+    [Fact]
+    public async Task SetActive_FailedOffThenOn_KeepsRunningEffectTrackedForStop()
+    {
+        // Arrange
+        var toggleCalls = new List<bool>();
+        var offGate = new TaskCompletionSource();
+        var drained = new TaskCompletionSource();
+        var device = new Mock<Device>("dev", "00:00:00:00:00:00", Mock.Of<IDeviceRepository>());
+        device.SetupGet(d => d.AvailableMacros).Returns(
+        [
+            new MacroDescriptor("m", "k", MacroScope.Device, MacroKind.Toggle),
+            new MacroDescriptor("o", "k", MacroScope.Device, MacroKind.OneShot),
+        ]);
+        device.Setup(d => d.ExecuteMacroAsync(It.IsAny<MacroInvocation>(), It.IsAny<CancellationToken>()))
+            .Returns<MacroInvocation, CancellationToken>(async (i, _) =>
+            {
+                if (i.DescriptorId == "o")
+                {
+                    drained.SetResult();
+                    return true;
+                }
+
+                toggleCalls.Add(i.IsActive == true);
+                var call = toggleCalls.Count;
+                if (call == 2)
+                {
+                    await offGate.Task;
+                }
+                // 1: ON ok, 2: OFF fails, 3: OFF by stop ok
+                return call != 2;
+            });
+        var oneShot = CreateAction();
+        oneShot.MacroId = "o";
+
+        // Act
+        _player.SetActive(device.Object, CreateAction(), true);
+        _player.SetActive(device.Object, CreateAction(), false);
+        _player.SetActive(device.Object, CreateAction(), true);
+        offGate.SetResult();
+        _player.Invoke(device.Object, oneShot);
+        await drained.Task;
+        await _player.StopAsync();
+
+        // Assert - OFF failed, so the effect is still on: the ON request is skipped and stop sends OFF
+        Assert.Equal([true, false, false], toggleCalls);
+    }
+
     private static ControllerAction CreateAction() => new()
     {
         MacroId = "m",
@@ -137,6 +267,19 @@ public class MacroPlayerTests
             {
                 recorded.Add(i.IsActive ?? false);
                 return Task.FromResult(true);
+            });
+        return device;
+    }
+
+    private static Mock<Device> CreateDevice(string name, MacroKind kind, List<bool> calls, System.Func<MacroInvocation, bool> result)
+    {
+        var device = new Mock<Device>(name, "00:00:00:00:00:00", Mock.Of<IDeviceRepository>());
+        device.SetupGet(d => d.AvailableMacros).Returns([new MacroDescriptor("m", "k", MacroScope.Device, kind)]);
+        device.Setup(d => d.ExecuteMacroAsync(It.IsAny<MacroInvocation>(), It.IsAny<CancellationToken>()))
+            .Returns<MacroInvocation, CancellationToken>((i, _) =>
+            {
+                calls.Add(i.IsActive ?? false);
+                return Task.FromResult(result(i));
             });
         return device;
     }

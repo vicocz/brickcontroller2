@@ -6,5 +6,6 @@
         Train,
         Accelerator,
         Sequence,
+        Macro,
     }
 }

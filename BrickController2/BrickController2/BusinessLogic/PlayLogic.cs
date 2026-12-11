@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using BrickController2.CreationManagement;
 using BrickController2.DeviceManagement;
 using BrickController2.PlatformServices.InputDevice;
@@ -99,11 +98,11 @@ namespace BrickController2.BusinessLogic
             _macroPlayer.Start();
         }
 
-        public async Task StopPlayAsync()
+        public void StopPlay()
         {
             _axisTriggerStates.Clear();
             _sequencePlayer.StopPlayer();
-            await _macroPlayer.StopAsync();
+            _ = _macroPlayer.StopAsync();
         }
 
         public void ProcessGameControllerEvent(InputDeviceEventArgs e)

@@ -12,7 +12,7 @@ namespace BrickController2.BusinessLogic
         bool ValidateControllerAction(ControllerAction controllerAction);
 
         void StartPlay();
-        Task StopPlayAsync();
+        void StopPlay();
 
         void ProcessGameControllerEvent(InputDeviceEventArgs e);
     }

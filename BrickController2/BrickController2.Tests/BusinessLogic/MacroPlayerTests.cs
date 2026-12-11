@@ -5,6 +5,7 @@ using BrickController2.BusinessLogic;
 using BrickController2.CreationManagement;
 using BrickController2.DeviceManagement;
 using BrickController2.DeviceManagement.Macros;
+using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
@@ -57,7 +58,7 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert
-        Assert.Equal([true, false], calls);
+        calls.Should().Equal(true, false);
     }
 
     [Fact]
@@ -72,7 +73,7 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert - on, then off by stop
-        Assert.Equal([true, false], calls);
+        calls.Should().Equal(true, false);
     }
 
     [Fact]
@@ -87,7 +88,7 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert
-        Assert.Equal([true, false], calls);
+        calls.Should().Equal(true, false);
     }
 
     [Fact]
@@ -116,7 +117,7 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert
-        Assert.Equal([true, false], order);
+        order.Should().Equal(true, false);
     }
 
     [Fact]
@@ -133,7 +134,7 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert - on, failed off, successful off, nothing left to stop
-        Assert.Equal([true, false, false], calls);
+        calls.Should().Equal(true, false, false);
     }
 
     [Fact]
@@ -150,7 +151,7 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert - failed on (not tracked, so no off), retried on, off by stop
-        Assert.Equal([true, true, false], calls);
+        calls.Should().Equal(true, true, false);
     }
 
     [Fact]
@@ -167,7 +168,7 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert
-        Assert.Equal([true, true, false], calls);
+        calls.Should().Equal(true, true, false);
     }
 
     [Fact]
@@ -199,7 +200,7 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert - ON failed, so the device was never on and the queued OFF is skipped
-        Assert.Equal([true], order);
+        order.Should().Equal(true);
     }
 
     [Fact]
@@ -246,7 +247,47 @@ public class MacroPlayerTests
         await _player.StopAsync();
 
         // Assert - OFF failed, so the effect is still on: the ON request is skipped and stop sends OFF
-        Assert.Equal([true, false, false], toggleCalls);
+        toggleCalls.Should().Equal(true, false, false);
+    }
+
+    [Fact]
+    public async Task Start_AfterStopWithSlowPendingMacro_SwitchesOffConfirmedToggle()
+    {
+        // Arrange
+        var toggleCalls = new List<bool>();
+        var gate = new TaskCompletionSource();
+        var device = new Mock<Device>("dev", "00:00:00:00:00:00", Mock.Of<IDeviceRepository>());
+        device.SetupGet(d => d.AvailableMacros).Returns(
+        [
+            new MacroDescriptor("m", "k", MacroScope.Device, MacroKind.Toggle),
+            new MacroDescriptor("o", "k", MacroScope.Device, MacroKind.OneShot),
+        ]);
+        device.Setup(d => d.ExecuteMacroAsync(It.IsAny<MacroInvocation>(), It.IsAny<CancellationToken>()))
+            .Returns<MacroInvocation, CancellationToken>(async (i, _) =>
+            {
+                if (i.DescriptorId == "o")
+                {
+                    await gate.Task;
+                    return true;
+                }
+
+                toggleCalls.Add(i.IsActive == true);
+                return true;
+            });
+        var oneShot = CreateAction();
+        oneShot.MacroId = "o";
+        _player.SetActive(device.Object, CreateAction(), true);
+        _player.Invoke(device.Object, oneShot);
+
+        // Act
+        var stopping = _player.StopAsync();
+        _player.Start();
+        gate.SetResult();
+        await stopping;
+        await _player.StopAsync();
+
+        // Assert - OFF cleanup from the previous session still runs after the new session started
+        toggleCalls.Should().Equal(true, false);
     }
 
     private static ControllerAction CreateAction() => new()

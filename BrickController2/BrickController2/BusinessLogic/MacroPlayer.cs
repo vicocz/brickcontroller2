@@ -23,7 +23,24 @@ internal sealed class MacroPlayer(ILogger<MacroPlayer> logger) : IMacroPlayer
     {
         lock (_lock)
         {
-            _confirmed.Clear();
+            // reset per device on its queue, so pending OFF cleanup from a previous StopAsync
+            // still sees the confirmed toggles and runs before any new-session invocation
+            foreach (var (device, _) in _queues.Values.ToArray())
+            {
+                Enqueue(device, () => ResetDeviceAsync(device));
+            }
+        }
+
+        Task ResetDeviceAsync(Device device)
+        {
+            lock (_lock)
+            {
+                foreach (var key in _confirmed.Keys.Where(k => k.DeviceId == device.Id).ToArray())
+                {
+                    _confirmed.Remove(key);
+                }
+            }
+            return Task.CompletedTask;
         }
     }
 

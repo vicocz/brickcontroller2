@@ -912,6 +912,9 @@
   <data name="Repeatable" xml:space="preserve">
     <value>Repeatable</value>
   </data>
+  <data name="Toggle" xml:space="preserve">
+    <value>Toggle</value>
+  </data>
   <data name="PressButton" xml:space="preserve">
     <value>Press a button on the game controller</value>
   </data>
@@ -956,5 +959,11 @@
   </data>
   <data name="ShortMacro" xml:space="preserve">
     <value>M:</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Input" xml:space="preserve">
+    <value>Input</value>
   </data>
 </root>

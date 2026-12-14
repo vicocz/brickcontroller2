@@ -4,4 +4,5 @@ public enum MacroKind
 {
     OneShot,
     Repeatable,
+    Toggle,
 }

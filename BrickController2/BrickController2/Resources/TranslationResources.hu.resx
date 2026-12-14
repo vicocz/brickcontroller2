@@ -894,6 +894,9 @@
   <data name="Repeatable" xml:space="preserve">
     <value>Ismételhető</value>
   </data>
+  <data name="Toggle" xml:space="preserve">
+    <value>Kapcsoló</value>
+  </data>
   <data name="PressButton" xml:space="preserve">
     <value>Nyomj meg egy gombot a játékvezérlőn</value>
   </data>

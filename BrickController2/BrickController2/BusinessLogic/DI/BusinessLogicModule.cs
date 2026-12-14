@@ -8,6 +8,7 @@ namespace BrickController2.BusinessLogic.DI
         {
             builder.RegisterType<PlayLogic>().As<IPlayLogic>().InstancePerDependency();
             builder.RegisterType<SequencePlayer>().As<ISequencePlayer>().InstancePerDependency();
+            builder.RegisterType<MacroPlayer>().As<IMacroPlayer>().InstancePerDependency();
         }
     }
 }

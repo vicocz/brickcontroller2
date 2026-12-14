@@ -858,6 +858,9 @@
   <data name="BuWizz2SetOutputLevelMacro" xml:space="preserve">
     <value>Kimeneti szint beállítása</value>
   </data>
+  <data name="TechnicMoveBrakeMacro" xml:space="preserve">
+    <value>Fék</value>
+  </data>
   <data name="PfxSetVolumeMacro" xml:space="preserve">
     <value>Hangerő beállítása</value>
   </data>

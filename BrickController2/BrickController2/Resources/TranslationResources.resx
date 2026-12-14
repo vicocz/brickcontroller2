@@ -873,6 +873,9 @@
   <data name="BuWizz2SetOutputLevelMacro" xml:space="preserve">
     <value>Set output level</value>
   </data>
+  <data name="TechnicMoveBrakeMacro" xml:space="preserve">
+    <value>Brake</value>
+  </data>
   <data name="PfxSetVolumeMacro" xml:space="preserve">
     <value>Set volume</value>
   </data>

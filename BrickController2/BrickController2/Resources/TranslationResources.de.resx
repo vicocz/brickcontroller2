@@ -867,6 +867,9 @@
   <data name="BuWizz2SetOutputLevelMacro" xml:space="preserve">
     <value>Ausgabestufe einstellen</value>
   </data>
+  <data name="TechnicMoveBrakeMacro" xml:space="preserve">
+    <value>Bremsen</value>
+  </data>
   <data name="PfxSetVolumeMacro" xml:space="preserve">
     <value>Lautstärke einstellen</value>
   </data>

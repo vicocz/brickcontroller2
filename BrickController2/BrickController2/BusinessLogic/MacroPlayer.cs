@@ -23,24 +23,12 @@ internal sealed class MacroPlayer(ILogger<MacroPlayer> logger) : IMacroPlayer
     {
         lock (_lock)
         {
-            // reset per device on its queue, so pending OFF cleanup from a previous StopAsync
-            // still sees the confirmed toggles and runs before any new-session invocation
+            // retry cleanup per device on its queue: toggles whose OFF failed during a previous StopAsync
+            // are retained in _confirmed until switching them off succeeds
             foreach (var (device, _) in _queues.Values.ToArray())
             {
-                Enqueue(device, () => ResetDeviceAsync(device));
+                Enqueue(device, () => SwitchOffAllAsync(device));
             }
-        }
-
-        Task ResetDeviceAsync(Device device)
-        {
-            lock (_lock)
-            {
-                foreach (var key in _confirmed.Keys.Where(k => k.DeviceId == device.Id).ToArray())
-                {
-                    _confirmed.Remove(key);
-                }
-            }
-            return Task.CompletedTask;
         }
     }
 
@@ -113,15 +101,27 @@ internal sealed class MacroPlayer(ILogger<MacroPlayer> logger) : IMacroPlayer
         var found = device.AvailableMacros.FirstOrDefault(m => m.Id == action.MacroId && m.Scope == action.MacroScope);
         if (found is null)
         {
-            macro = null!;
+            macro = null;
             invocation = default;
             return false;
         }
 
         macro = found;
         int? channel = found.Scope == MacroScope.Channel ? action.Channel : null;
-        invocation = new MacroInvocation(found.Id, action.MacroChoice, channel);
+        invocation = new MacroInvocation(found.Id, NormalizeChoice(found, action.MacroChoice), channel);
         return true;
+
+        static MacroChoiceValue NormalizeChoice(MacroDescriptor macro, MacroChoiceValue value)
+        {
+            foreach (var choice in macro.Choices)
+            {
+                if (choice.Value.ValueEquals(value))
+                {
+                    return choice.Value;
+                }
+            }
+            return value;
+        }
     }
 
     private static (string, string, int?, MacroChoiceValue) GetKey(Device device, MacroInvocation invocation)

@@ -13,6 +13,12 @@ internal static class Logs
     }
 
     [Conditional("DEBUG")]
+    public static void Dump(string message)
+    {
+        Debug.WriteLine($"{DateTimeOffset.Now:HH:mm:ss.f} {message}");
+    }
+
+    [Conditional("DEBUG")]
     public static void Dump<T>(string label, T data)
     {
         Debug.WriteLine($"{DateTimeOffset.Now:HH:mm:ss.f} {label}: [{data}]");

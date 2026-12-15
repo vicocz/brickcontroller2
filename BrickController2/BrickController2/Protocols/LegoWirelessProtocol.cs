@@ -3,8 +3,18 @@ using System.Buffers.Binary;
 
 namespace BrickController2.Protocols;
 
+/// <summary>Run state of the PLAYVM bytecode VM on port 0x36.</summary>
+internal enum PlayVmState
+{
+    Unknown,
+    Running,
+    Stopping,
+    Stopped,
+    Executing,
+}
+
 /// <summary>
-/// Contains implementation of Lego Wireless Protocol <see href="https://lego.github.io/lego-ble-wireless-protocol-docs/"/>
+/// Contains implementation of Lego Wireless Protocol
 /// Inspired by <see href="https://github.com/toorisrael/LEGO-Porsche-Controller/blob/main/utils/lwp3_definitions.py"/>
 /// </summary>
 internal static class LegoWirelessProtocol
@@ -55,6 +65,43 @@ internal static class LegoWirelessProtocol
     public const byte PLAYVM_LIGHTS_OFF_OFF = 0x04;
     public const byte PLAYVM_CALIBRATE_STEERING = 0x08;
     public const byte PLAYVM_COMMAND = 0x10;
+
+    /// <summary>I/O type reported by the hub when the PLAYVM port is attached.</summary>
+    public const ushort PLAYVM_IO_TYPE = 0x0059;
+
+    // - PLAYVM lifecycle frames (port 0x36 input opcodes: 0 = stop, 1 = start, 4 = arm)
+    public static readonly byte[] PlayVmStop = [0x0A, 0x00, PORT_OUTPUT_COMMAND, PORT_PLAYVM, FEEDBACK_ACTION_BOTH, PORT_OUTPUT_SUBCOMMAND_WRITE_DIRECT, 0x00, 0x00, 0x00, 0x00];
+    public static readonly byte[] PlayVmStart = [0x08, 0x00, PORT_OUTPUT_COMMAND, PORT_PLAYVM, FEEDBACK_ACTION_BOTH, PORT_OUTPUT_SUBCOMMAND_WRITE_DIRECT, 0x00, 0x01];
+    public static readonly byte[] PlayVmArm = [0x09, 0x00, PORT_OUTPUT_COMMAND, PORT_PLAYVM, FEEDBACK_ACTION_BOTH, PORT_OUTPUT_SUBCOMMAND_WRITE_DIRECT, 0x00, 0x04, 0x01];
+    // Port Information Request (port value) - asks for the current VM state
+    public static readonly byte[] PlayVmStateRequest = [0x05, 0x00, MESSAGE_TYPE_PORT_INFORMATION_REQUEST, PORT_PLAYVM, 0x00];
+    // Hub Action: Disconnect
+    public static readonly byte[] HubActionDisconnect = [0x04, 0x00, MESSAGE_TYPE_HUB_ACTIONS, 0x02];
+
+    public static byte[] BuildPlayVmStateSubscribe() => BuildPortInputFormatSetup(PORT_PLAYVM, PORT_MODE_0, interval: 1);
+
+    /// <summary>
+    /// Decodes a Port Value notification of the PLAYVM port (<c>0c 00 45 36 a b ...</c>).
+    /// Returns false for any other message.
+    /// </summary>
+    public static bool TryParsePlayVmState(ReadOnlySpan<byte> data, out PlayVmState state)
+    {
+        state = PlayVmState.Unknown;
+        if (data.Length < 6 || data[2] != MESSAGE_TYPE_PORT_VALUE || data[3] != PORT_PLAYVM)
+        {
+            return false;
+        }
+
+        state = (data[4], data[5]) switch
+        {
+            (0x01, 0x00) => PlayVmState.Running,
+            (0x02, 0x00) => PlayVmState.Stopping,
+            (0x00, 0x01) => PlayVmState.Stopped,
+            (0x03, 0x01) => PlayVmState.Executing,
+            _ => PlayVmState.Unknown,
+        };
+        return true;
+    }
 
     // - output / HUB LED colors
     public const byte HUB_LED_MODE_COLOR = 0x00;

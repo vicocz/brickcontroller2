@@ -3,6 +3,7 @@ using Microsoft.Maui.Controls;
 using BrickController2.DeviceManagement;
 using BrickController2.Helpers;
 using BrickController2.DeviceManagement.Vengit;
+using BrickController2.DeviceManagement.Lego;
 
 namespace BrickController2.UI.Controls
 {

@@ -1,6 +1,7 @@
 using BrickController2.BusinessLogic;
 using BrickController2.CreationManagement;
 using BrickController2.DeviceManagement;
+using BrickController2.DeviceManagement.Lego;
 using BrickController2.DeviceManagement.Macros;
 using BrickController2.DeviceManagement.Vengit;
 using BrickController2.UI.Commands;

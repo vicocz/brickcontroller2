@@ -1,4 +1,5 @@
 using BrickController2.DeviceManagement;
+using BrickController2.DeviceManagement.Lego;
 using Microsoft.Maui.Controls.Xaml;
 
 using Device = BrickController2.DeviceManagement.Device;

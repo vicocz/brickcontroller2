@@ -15,6 +15,7 @@ namespace BrickController2.DeviceManagement
         private CancellationTokenSource? _outputTaskTokenSource;
 
         private Action<Device>? _onDeviceDisconnected = null;
+        private object? _connection;
 
         public BluetoothDevice(string name, string address, IDeviceRepository deviceRepository, IBluetoothLEService bleService)
             : base(name, address, deviceRepository)
@@ -52,10 +53,16 @@ namespace BrickController2.DeviceManagement
                     }
 
                     DeviceState = DeviceState.Connecting;
+                    var connection = _connection = new object();
+                    var linkLost = GetLinkLostHandler();
                     var services = await _bleDevice.ConnectAndDiscoverServicesAsync(
                         reconnect || AutoConnectOnFirstConnect,
-                        OnCharacteristicChanged!,
-                        OnDeviceDisconnected,
+                        GetNotificationHandler(),
+                        _ =>
+                        {
+                            linkLost?.Invoke();
+                            OnDeviceDisconnected(connection);
+                        },
                         token);
 
                     token.ThrowIfCancellationRequested();
@@ -101,6 +108,10 @@ namespace BrickController2.DeviceManagement
             }
         }
 
+        protected virtual Action? GetLinkLostHandler() => null;
+
+        protected virtual Action<Guid, byte[]?> GetNotificationHandler() => OnCharacteristicChanged!;
+
         protected virtual void OnCharacteristicChanged(Guid characteristicGuid, byte[] data)
         {
         }
@@ -116,6 +127,7 @@ namespace BrickController2.DeviceManagement
 
         private async Task DisconnectInternalAsync()
         {
+            _connection = null;
             if (_bleDevice != null)
             {
                 await StopOutputTaskAsync();
@@ -141,12 +153,13 @@ namespace BrickController2.DeviceManagement
             DeviceState = DeviceState.Disconnected;
         }
 
-        private void OnDeviceDisconnected(IBluetoothLEDevice bluetoothLEDevice)
+        private void OnDeviceDisconnected(object connection)
         {
             Task.Run(async () =>
             {
                 using (await _asyncLock.LockAsync())
                 {
+                    if (_connection != connection) return;
                     var disconnectedCallback = _onDeviceDisconnected;
                     await DisconnectInternalAsync();
                     // notify

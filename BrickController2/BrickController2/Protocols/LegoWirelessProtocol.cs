@@ -52,9 +52,14 @@ internal static class LegoWirelessProtocol
     // - output / playvm command
     public const byte PORT_PLAYVM = 0x36;
 
-    public const byte PLAYVM_LIGHTS_OFF_OFF = 0x04;
-    public const byte PLAYVM_CALIBRATE_STEERING = 0x08;
-    public const byte PLAYVM_COMMAND = 0x10;
+    [Flags]
+    public enum PlayVmDriveFlags : byte
+    {
+        None = 0,
+        Brake = 1,
+        LimitPower = 2,
+        LightsOff = 4
+    }
 
     // - output / HUB LED colors
     public const byte HUB_LED_MODE_COLOR = 0x00;
@@ -148,6 +153,33 @@ internal static class LegoWirelessProtocol
     }
 
     // message builders
+    public enum PlayVmState { Unknown, Running, Stopping, Stopped, Executing }
+
+    public static bool TryDecodePlayVmState(ReadOnlySpan<byte> data, out PlayVmState state)
+    {
+        state = PlayVmState.Unknown;
+        if (data.Length < 6 || data[0] != data.Length || data[1] != 0 || data[2] != 0x45 || data[3] != PORT_PLAYVM)
+            return false;
+        state = (data[4], data[5]) switch
+        {
+            (1, 0) => PlayVmState.Running,
+            (2, 0) => PlayVmState.Stopping,
+            (0, 1) => PlayVmState.Stopped,
+            (3, 1) => PlayVmState.Executing,
+            _ => PlayVmState.Unknown
+        };
+        return true;
+    }
+
+    public static byte[] BuildPlayVmSubscribe() => BuildPortInputFormatSetup(PORT_PLAYVM, 0, interval: 1);
+    public static byte[] BuildPlayVmRequest() => [5, 0, 0x21, PORT_PLAYVM, 0];
+    public static byte[] BuildPlayVmStop() => [10, 0, 0x81, PORT_PLAYVM, 0x11, 0x51, 0, 0, 0, 0];
+    public static byte[] BuildPlayVmStart() => BuildPortOutput_DirectMode(PORT_PLAYVM, 0, 1);
+    public static byte[] BuildPlayVmArm() => [9, 0, 0x81, PORT_PLAYVM, 0x11, 0x51, 0, 4, 1];
+    public static byte[] BuildPlayVmCalibration1() => BuildPlayVmInput(0, 0, 0x10);
+    public static byte[] BuildPlayVmCalibration2() => BuildPlayVmInput(0, 0, 0x08);
+    public static byte[] BuildHubDisconnect() => [4, 0, 2, 2];
+
     public static byte[] BuildPortInputFormatSetup(byte portId, byte portMode, int interval = 2, byte notification = PORT_VALUE_NOTIFICATION_ENABLED)
     {
         // Message Type - Port Input Format Setup (Single) [0x41]
@@ -172,7 +204,10 @@ internal static class LegoWirelessProtocol
         return [0x0e, 0x00, PORT_OUTPUT_COMMAND, portId, FEEDBACK_ACTION_BOTH, 0x0d, a0, a1, a2, a3, servoSpeed, power, endState, 0x00];
     }
 
-    public static byte[] BuildPortOutput_PlayVm(int speedValue = 0, int servoValue = 0, byte vmCmd = PLAYVM_LIGHTS_OFF_OFF)
+    public static byte[] BuildPlayVmDrive(int speed = 0, int steering = 0, PlayVmDriveFlags flags = PlayVmDriveFlags.LightsOff)
+        => BuildPlayVmInput(Math.Clamp(speed, -100, 100), Math.Clamp(steering, -128, 127), (byte)((byte)flags & 7));
+
+    private static byte[] BuildPlayVmInput(int speedValue, int servoValue, byte vmCmd)
     {
         var speedRaw = ToByte(speedValue);
         var steeringRaw = ToByte(servoValue);

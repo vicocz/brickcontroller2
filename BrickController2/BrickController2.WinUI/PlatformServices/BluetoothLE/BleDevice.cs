@@ -3,6 +3,7 @@ using BrickController2.PlatformServices.BluetoothLE;
 using BrickController2.Windows.Extensions;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -136,8 +137,9 @@ public class BleDevice : IBluetoothLEDevice
                 characteristic is BleGattCharacteristic bleGattCharacteristic &&
                 bleGattCharacteristic.CanNotify)
             {
-                return await bleGattCharacteristic
-                    .EnableNotificationAsync(_onCharacteristicChanged!);
+                var enabled = await TraceGattAsync("notify", () => bleGattCharacteristic.EnableNotificationAsync(_onCharacteristicChanged!));
+                Trace.WriteLine($"GATT notify: {enabled}");
+                return enabled;
             }
 
             return false;
@@ -167,7 +169,9 @@ public class BleDevice : IBluetoothLEDevice
                 characteristic is BleGattCharacteristic bleGattCharacteristic)
             {
 
-                var result = await bleGattCharacteristic.WriteWithResponseAsync(data);
+                var result = await TraceGattAsync("write", async () => await bleGattCharacteristic.WriteWithResponseAsync(data));
+                if (result.Status != GattCommunicationStatus.Success)
+                    Trace.WriteLine($"GATT write: {result.Status}, protocol={result.ProtocolError:X2}");
                 return result.Status == GattCommunicationStatus.Success;
             }
             return false;
@@ -181,7 +185,9 @@ public class BleDevice : IBluetoothLEDevice
             if (State == BluetoothLEDeviceState.Connected &&
                 characteristic is BleGattCharacteristic bleGattCharacteristic)
             {
-                var result = await bleGattCharacteristic.WriteNoResponseAsync(data);
+                var result = await TraceGattAsync("write without response", async () => await bleGattCharacteristic.WriteNoResponseAsync(data));
+                if (result != GattCommunicationStatus.Success)
+                    Trace.WriteLine($"GATT write without response: {result}");
                 return result == GattCommunicationStatus.Success;
             }
             return false;
@@ -233,7 +239,15 @@ public class BleDevice : IBluetoothLEDevice
             {
                 State = BluetoothLEDeviceState.Discovering;
 
-                await DiscoverServices(BluetoothCacheMode.Uncached);
+                try
+                {
+                    await DiscoverServices(BluetoothCacheMode.Uncached);
+                }
+                catch (Exception ex)
+                {
+                    InternalDisconnect();
+                    _connectCompletionSource?.TrySetException(ex);
+                }
             }
             else if (State == BluetoothLEDeviceState.Connected)
             {
@@ -272,6 +286,19 @@ public class BleDevice : IBluetoothLEDevice
         }
     }
 
+    private static async Task<T> TraceGattAsync<T>(string stage, Func<Task<T>> operation)
+    {
+        try
+        {
+            return await operation();
+        }
+        catch (Exception ex)
+        {
+            Trace.WriteLine($"GATT {stage}: 0x{ex.HResult:X8} {ex.Message}");
+            throw;
+        }
+    }
+
     private async Task<bool> DiscoverServices(BluetoothCacheMode cacheMode)
     {
         // expectation is the method is already called within lock
@@ -279,21 +306,24 @@ public class BleDevice : IBluetoothLEDevice
         {
             var services = new List<BleGattService>();
 
-            var availabelServices = await _bluetoothDevice.GetGattServicesAsync(cacheMode);
+            var availabelServices = await TraceGattAsync("discovery", async () => await _bluetoothDevice.GetGattServicesAsync(cacheMode));
+            Trace.WriteLine($"GATT discovery: {availabelServices.Status}, protocol={availabelServices.ProtocolError:X2}, count={availabelServices.Services?.Count}");
 
             if (availabelServices.Status == GattCommunicationStatus.Success)
             {
                 foreach (var service in availabelServices.Services)
                 {
-                    var openStatus = await service.OpenAsync(GattSharingMode.SharedReadAndWrite);
+                    var openStatus = await TraceGattAsync("open", async () => await service.OpenAsync(GattSharingMode.SharedReadAndWrite));
+                    Trace.WriteLine($"GATT open {service.Uuid}: {openStatus}");
 
                     if (openStatus != GattOpenStatus.Success)
                     {
-                        //TODO log
+                        service.Dispose();
                         continue;
                     }
 
-                    var availableCharacteristics = await service.GetCharacteristicsAsync(cacheMode);
+                    var availableCharacteristics = await TraceGattAsync("characteristics", async () => await service.GetCharacteristicsAsync(cacheMode));
+                    Trace.WriteLine($"GATT characteristics {service.Uuid}: {availableCharacteristics.Status}, protocol={availableCharacteristics.ProtocolError:X2}, count={availableCharacteristics.Characteristics?.Count}");
 
                     if (availableCharacteristics.Status == GattCommunicationStatus.Success)
                     {
@@ -303,7 +333,12 @@ public class BleDevice : IBluetoothLEDevice
 
                         services.Add(new BleGattService(service, characteristics));
                     }
+                    else
+                    {
+                        service.Dispose();
+                    }
                 }
+                Trace.WriteLine($"GATT retained services: {services.Count}");
                 State = BluetoothLEDeviceState.Connected;
                 _connectCompletionSource?.SetResult(services);
                 return true;

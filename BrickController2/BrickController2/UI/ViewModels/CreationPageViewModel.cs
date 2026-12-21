@@ -8,8 +8,6 @@ using BrickController2.UI.Services.Dialog;
 using BrickController2.UI.Services.Navigation;
 using BrickController2.UI.Services.Translation;
 using System;
-using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -20,7 +18,6 @@ namespace BrickController2.UI.ViewModels
     {
         private readonly ICreationManager _creationManager;
         private readonly IDialogService _dialogService;
-        private readonly IPlayLogic _playLogic;
         private readonly ISharingManager<ControllerProfile> _sharingManagerProfile;
 
         public CreationPageViewModel(
@@ -29,7 +26,6 @@ namespace BrickController2.UI.ViewModels
             ICreationManager creationManager,
             IDialogService dialogService,
             ISharedFileStorageService sharedFileStorageService,
-            IPlayLogic playLogic,
             ISharingManager<ControllerProfile> sharingManagerProfile,
             ICreationCommandFactory commandFactory,
             NavigationParameters parameters)
@@ -38,7 +34,6 @@ namespace BrickController2.UI.ViewModels
             _creationManager = creationManager;
             _dialogService = dialogService;
             SharedFileStorageService = sharedFileStorageService;
-            _playLogic = playLogic;
             _sharingManagerProfile = sharingManagerProfile;
             Creation = parameters.Get<Creation>("creation");
 

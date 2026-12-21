@@ -1,9 +1,9 @@
-﻿using BrickController2.CreationManagement;
-using BrickController2.DeviceManagement;
-using BrickController2.PlatformServices.InputDevice;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using BrickController2.CreationManagement;
+using BrickController2.DeviceManagement;
+using BrickController2.PlatformServices.InputDevice;
 
 using static BrickController2.PlatformServices.InputDevice.InputDevices;
 
@@ -89,11 +89,6 @@ namespace BrickController2.BusinessLogic
             }
 
             return true;
-        }
-
-        public IEnumerable<string> GetMissingDevices(Creation creation)
-        {
-            return creation.GetDeviceIds().Where(d => _deviceManager.GetDeviceById(d) == null);
         }
 
         public void StartPlay()

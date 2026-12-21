@@ -45,7 +45,7 @@ internal class CreationCommandFactory : ItemCommandFactoryBase<Creation>, IComma
         => new SafeCommand<Creation>((creation) => PlayAsync(viewModel, creation));
 
     public ICommand PlayControllerProfileCommand(PageViewModelBase viewModel)
-    => new SafeCommand<ControllerProfile>((profile) => PlayAsync(viewModel, profile.Creation, profile));
+        => new SafeCommand<ControllerProfile>((profile) => PlayAsync(viewModel, profile.Creation!, profile));
 
     public ICommand RemapDeviceCommand(PageViewModelBase viewModel, Creation creation)
         => new SafeCommand(() => RemapDeviceAsync(viewModel, creation));
@@ -187,7 +187,7 @@ internal class CreationCommandFactory : ItemCommandFactoryBase<Creation>, IComma
             // replace all source device IDs with the selected one
             var sourceDeviceId = DeviceId.Get(sourceType.Value, sourceDeviceAddress);
             var newDeviceId = targetDevice.SelectedItem!.Id;
-            var count = await _creationManager.RemapDevice(creation, sourceDeviceId, newDeviceId);
+            var count = await _creationManager.RemapDeviceAsync(creation, sourceDeviceId, newDeviceId, viewModel.DisappearingToken);
 
             await DialogService.ShowMessageBoxAsync(
                 Translate("Information"),

@@ -1,6 +1,5 @@
 ﻿using BrickController2.CreationManagement;
 using BrickController2.PlatformServices.InputDevice;
-using System.Collections.Generic;
 
 namespace BrickController2.BusinessLogic
 {
@@ -10,8 +9,6 @@ namespace BrickController2.BusinessLogic
 
         CreationValidationResult ValidateCreation(Creation creation);
         bool ValidateControllerAction(ControllerAction controllerAction);
-
-        IEnumerable<string> GetMissingDevices(Creation creation);
 
         void StartPlay();
         void StopPlay();

@@ -11,7 +11,6 @@ using BrickController2.DeviceManagement;
 using BrickController2.Extensions;
 using BrickController2.Helpers;
 using BrickController2.PlatformServices.InputDevice;
-using BrickController2.PlatformServices.InputDeviceService;
 using BrickController2.PlatformServices.SharedFileStorage;
 using BrickController2.UI.Commands;
 using BrickController2.UI.Services.Dialog;
@@ -40,7 +39,6 @@ namespace BrickController2.UI.ViewModels
             IDialogService dialogService,
             ISharedFileStorageService sharedFileStorageService,
             IPlayLogic playLogic,
-            IInputDeviceEventService gameControllerService,
             ICreationCommandFactory commandFactory,
             NavigationParameters parameters)
             : base(navigationService, translationService)

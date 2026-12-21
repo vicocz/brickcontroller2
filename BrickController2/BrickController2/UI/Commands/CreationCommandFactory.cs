@@ -82,6 +82,10 @@ internal class CreationCommandFactory : ItemCommandFactoryBase<Creation>, IComma
                 case CreationValidationResult.MissingSequence:
                     warning = Translate("MissingSequence");
                     break;
+
+                case CreationValidationResult.MissingMacro:
+                    warning = Translate("MissingMacro");
+                    break;
             }
 
             if (validationResult == CreationValidationResult.Ok)

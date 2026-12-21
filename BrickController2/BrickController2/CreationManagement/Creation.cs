@@ -48,7 +48,8 @@ namespace BrickController2.CreationManagement
                 {
                     foreach (var controllerAction in controllerEvent.ControllerActions)
                     {
-                        deviceIds.Add(controllerAction.DeviceId);
+                        var deviceId = controllerAction.DeviceId;
+                        deviceIds.Add(deviceId);
                     }
                 }
             }
@@ -56,9 +57,9 @@ namespace BrickController2.CreationManagement
             return deviceIds;
         }
 
-        public IEnumerable<string> GetSequenceNames()
+        public IReadOnlySet<string> GetSequenceNames()
         {
-            var sequenceNames = new List<string>();
+            var sequenceNames = new HashSet<string>();
 
             foreach (var profile in ControllerProfiles)
             {
@@ -66,19 +67,38 @@ namespace BrickController2.CreationManagement
                 {
                     foreach (var controllerAction in controllerEvent.ControllerActions)
                     {
-                        if (controllerAction.ButtonType == ControllerButtonType.Sequence)
+                        if (controllerAction.UsesSequence)
                         {
                             var sequenceName = controllerAction.SequenceName;
-                            if (!sequenceNames.Contains(sequenceName))
-                            {
-                                sequenceNames.Add(sequenceName);
-                            }
+                            sequenceNames.Add(sequenceName);
                         }
                     }
                 }
             }
 
             return sequenceNames;
+        }
+
+        public IReadOnlyCollection<(string DeviceId, string MacroId, DeviceManagement.Macros.MacroScope Scope, DeviceManagement.Macros.MacroChoiceValue Choice, int? Channel)> GetMacroReferences()
+        {
+            var macroReferences = new HashSet<(string, string, DeviceManagement.Macros.MacroScope, DeviceManagement.Macros.MacroChoiceValue, int?)>();
+
+            foreach (var profile in ControllerProfiles)
+            {
+                foreach (var controllerEvent in profile.ControllerEvents)
+                {
+                    foreach (var controllerAction in controllerEvent.ControllerActions)
+                    {
+                        if (controllerAction.UsesMacro)
+                        {
+                            int? channel = controllerAction.HasChannel ? controllerAction.Channel : null;
+                            macroReferences.Add((controllerAction.DeviceId, controllerAction.MacroId, controllerAction.MacroScope, controllerAction.MacroChoice, channel));
+                        }
+                    }
+                }
+            }
+
+            return macroReferences;
         }
     }
 }

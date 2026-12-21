@@ -1,50 +1,19 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>BrickController2</RootNamespace>
+    <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="UI\Images\boost_image.png" />
-    <EmbeddedResource Include="UI\Images\boost_image_small.png" />
-    <EmbeddedResource Include="UI\Images\buwizz3_image.png" />
-    <EmbeddedResource Include="UI\Images\buwizz3_image_small.png" />
-    <EmbeddedResource Include="UI\Images\buwizz_image.png" />
-    <EmbeddedResource Include="UI\Images\buwizz_image_small.png" />
-    <EmbeddedResource Include="UI\Images\cada_racecar_image_small.png" />
-    <EmbeddedResource Include="UI\Images\circuitcubes_image.png" />
-    <EmbeddedResource Include="UI\Images\circuitcubes_image_small.png" />
-    <EmbeddedResource Include="UI\Images\duplotrainhub_image.png" />
-    <EmbeddedResource Include="UI\Images\duplotrainhub_image_small.png" />
-    <EmbeddedResource Include="UI\Images\remotecontrol_image_small.png" />
-    <EmbeddedResource Include="UI\Images\mk3_8_image.png" />
-    <EmbeddedResource Include="UI\Images\mk3_8_image_small.png" />
-    <EmbeddedResource Include="UI\Images\mk_diy_image.png" />
-    <EmbeddedResource Include="UI\Images\mk_diy_image_small.png" />
-    <EmbeddedResource Include="UI\Images\mk4_image.png" />
-    <EmbeddedResource Include="UI\Images\mk4_image_small.png" />
-    <EmbeddedResource Include="UI\Images\mk5_image.png" />
-    <EmbeddedResource Include="UI\Images\mk5_image_small.png" />
-    <EmbeddedResource Include="UI\Images\mk6_image.png" />
-    <EmbeddedResource Include="UI\Images\mk6_image_small.png" />
-    <EmbeddedResource Include="UI\Images\pfx_brick_image.png" />
-    <EmbeddedResource Include="UI\Images\pfx_brick_image_small.png" />
-    <EmbeddedResource Include="UI\Images\rc_left_right_image.png" />
-    <EmbeddedResource Include="UI\Images\rc_light_on_off.png" />
-    <EmbeddedResource Include="UI\Images\rc_up_down_image.png" />
-    <EmbeddedResource Include="UI\Images\technichub_image.png" />
-    <EmbeddedResource Include="UI\Images\technichub_image_small.png" />
-    <EmbeddedResource Include="UI\Images\infra_image.png" />
-    <EmbeddedResource Include="UI\Images\infra_image_small.png" />
-    <EmbeddedResource Include="UI\Images\poweredup_image.png" />
-    <EmbeddedResource Include="UI\Images\poweredup_image_small.png" />
-    <EmbeddedResource Include="UI\Images\sbrick_image.png" />
-    <EmbeddedResource Include="UI\Images\sbrick_image_small.png" />
-    <EmbeddedResource Include="UI\Images\technic_move.png" />
-    <EmbeddedResource Include="UI\Images\technic_move_small.png" />
-    <EmbeddedResource Include="UI\Images\wedo2hub_image.png" />
-    <EmbeddedResource Include="UI\Images\wedo2hub_image_small.png" />
+    <EmbeddedResource Include="UI\Images\*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Help documents (see doc/README.md), logical name: doc/{lang}/{devices|pages}/{topic}/README.md -->
+    <EmbeddedResource Include="..\..\doc\**\*.md" Exclude="..\..\doc\*.md;..\..\doc\*\README.md;..\..\doc\*\devices\README.md;..\..\doc\*\pages\README.md;..\..\doc\_template\**;..\..\doc\icons\**" WithCulture="false" LogicalName="doc/%(RecursiveDir)%(Filename)%(Extension)" Link="Doc\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\doc\icons\*.svg" WithCulture="false" LogicalName="doc/icons/%(Filename)%(Extension)" Link="Doc\icons\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -54,6 +23,7 @@
 
   <ItemGroup>
     <PackageReference Include="Autofac" />
+    <PackageReference Include="Markdig" />
     <PackageReference Include="Microsoft.Maui.Controls" />
     <PackageReference Include="Microsoft.Maui.Controls.Compatibility" />
     <PackageReference Include="Microsoft.Maui.Essentials" />
@@ -61,7 +31,6 @@
     <PackageReference Include="sqlite-net-pcl" />
     <PackageReference Include="SQLiteNetExtensions" />
     <PackageReference Include="SQLiteNetExtensions.Async" />
-    <PackageReference Include="SQLitePCLRaw.bundle_green" />
     <PackageReference Include="ZXing.Net.Maui.Controls" />
   </ItemGroup>
 

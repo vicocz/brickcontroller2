@@ -7,7 +7,6 @@ namespace BrickController2.PlatformServices.BluetoothLE
 {
     public interface IBluetoothLEDevice
     {
-        string Address { get; }
         BluetoothLEDeviceState State { get; }
 
         Task<IEnumerable<IGattService>?> ConnectAndDiscoverServicesAsync(
@@ -18,6 +17,7 @@ namespace BrickController2.PlatformServices.BluetoothLE
         Task DisconnectAsync();
 
         Task<bool> EnableNotificationAsync(IGattCharacteristic characteristic, CancellationToken token);
+        Task<bool> DisableNotificationAsync(IGattCharacteristic characteristic, CancellationToken token);
 
         Task<byte[]?> ReadAsync(IGattCharacteristic characteristic, CancellationToken token);
 

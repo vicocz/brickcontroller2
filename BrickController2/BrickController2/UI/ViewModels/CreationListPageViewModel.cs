@@ -12,6 +12,7 @@ using BrickController2.UI.Commands;
 using BrickController2.UI.Services.Dialog;
 using BrickController2.UI.Services.Navigation;
 using BrickController2.UI.Services.Translation;
+using ZXing.Net.Maui;
 
 
 namespace BrickController2.UI.ViewModels
@@ -23,6 +24,7 @@ namespace BrickController2.UI.ViewModels
         private readonly IPlayLogic _playLogic;
         private readonly IDialogService _dialogService;
         private readonly IBluetoothPermission _bluetoothPermission;
+        private readonly ICameraPermission _cameraPermission;
         private readonly IReadWriteExternalStoragePermission _readWriteExternalStoragePermission;
 
         private bool _isLoaded;
@@ -43,6 +45,7 @@ namespace BrickController2.UI.ViewModels
             ISharedFileStorageService sharedFileStorageService,
             ICreationCommandFactory commandFactory,
             IBluetoothPermission bluetoothPermission,
+            ICameraPermission cameraPermission,
             IReadWriteExternalStoragePermission readWriteExternalStoragePermission)
             : base(navigationService, translationService)
         {
@@ -51,14 +54,15 @@ namespace BrickController2.UI.ViewModels
             _playLogic = playLogic;
             _dialogService = dialogService;
             _bluetoothPermission = bluetoothPermission;
+            this._cameraPermission = cameraPermission;
             _readWriteExternalStoragePermission = readWriteExternalStoragePermission;
             SharedFileStorageService = sharedFileStorageService;
 
             ImportCreationCommand = commandFactory.ImportItemFromFileCommand(this);
             ImportCreationFromFileCommand = commandFactory.ImportItemFromJsonFileCommand(this);
-            ScanCreationCommand = new SafeCommand(ScanCreationAsync);
+            ScanCreationCommand = new SafeCommand(ScanCreationAsync, () => BarcodeScanning.IsSupported);
             PasteCreationCommand = commandFactory.PasteItemFromClipboardCommand(this);
-            OpenSettingsPageCommand = new SafeCommand(async () => await navigationService.NavigateToAsync<SettingsPageViewModel>(new NavigationParameters(("parent", this))), () => !_dialogService.IsDialogOpen);
+            OpenSettingsPageCommand = new SafeCommand(async () => await navigationService.NavigateToAsync<SettingsPageViewModel>(), () => !_dialogService.IsDialogOpen);
             AddCreationCommand = new SafeCommand(async () => await AddCreationAsync());
             CreationTappedCommand = new SafeCommand<Creation>(async creation => await NavigationService.NavigateToAsync<CreationPageViewModel>(new NavigationParameters(("creation", creation))));
             DeleteCreationCommand = new SafeCommand<Creation>(async creation => await DeleteCreationAsync(creation));
@@ -94,6 +98,10 @@ namespace BrickController2.UI.ViewModels
             if (!_isRequestingPermission)
             {
                 base.OnAppearing();
+
+                // the settings command depends on the dialog state, which may have changed while another page
+                // (e.g. the settings page after a language change) was shown
+                OpenSettingsPageCommand.RaiseCanExecuteChanged();
 
                 await LoadCreationsAndDevicesAsync();
                 await RequestPermissionsAsync();
@@ -161,7 +169,35 @@ namespace BrickController2.UI.ViewModels
         {
             try
             {
-                await NavigationService.NavigateToAsync<CreationScannerPageViewModel>(new NavigationParameters());
+                var cameraPermissionStatus = await _cameraPermission.CheckStatusAsync();
+                if (cameraPermissionStatus != PermissionStatus.Granted)
+                {
+                    _isRequestingPermission = true;
+                    try
+                    {
+                        cameraPermissionStatus = await _cameraPermission.RequestAsync();
+                    }
+                    finally
+                    {
+                        _isRequestingPermission = false;
+                    }
+
+                    DisappearingToken.ThrowIfCancellationRequested();
+                }
+
+                if (cameraPermissionStatus != PermissionStatus.Granted)
+                {
+                    await _dialogService.ShowMessageBoxAsync(
+                        Translate("Warning"),
+                        Translate("CameraWillNOTBeAvailable"),
+                        Translate("Ok"),
+                        DisappearingToken);
+                    DisappearingToken.ThrowIfCancellationRequested();
+                }
+                else
+                {
+                    await NavigationService.NavigateToAsync<CreationScannerPageViewModel>(new NavigationParameters());
+                }
             }
             catch (OperationCanceledException)
             {

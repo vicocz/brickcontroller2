@@ -4,6 +4,8 @@
     {
         Normal,
         Train,
-        Accelerator
+        Accelerator,
+        Sequence,
+        Macro,
     }
 }

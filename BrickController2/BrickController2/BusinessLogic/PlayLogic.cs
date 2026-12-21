@@ -5,24 +5,32 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using static BrickController2.PlatformServices.InputDevice.InputDevices;
+
 namespace BrickController2.BusinessLogic
 {
     public class PlayLogic : IPlayLogic
     {
+        private const float AXIS_TRIGGER_RATIO = 0.5F;
+
         private readonly ICreationManager _creationManager;
         private readonly IDeviceManager _deviceManager;
         private readonly ISequencePlayer _sequencePlayer;
+        private readonly IMacroPlayer _macroPlayer;
 
         private readonly IDictionary<(string DeviceId, int Channel), float[]> _previousOutputs = new Dictionary<(string, int), float[]>();
         private readonly IDictionary<(string EventCode, string DeviceId, int Channel), float> _previousAxisOutputs = new Dictionary<(string, string, int), float>();
         private readonly IDictionary<(string DeviceId, int Channel), bool> _disabledOutputForAxises = new Dictionary<(string, int), bool>();
+        private readonly IDictionary<(string ControllerId, string EventCode, string DeviceId, int Channel), bool> _axisTriggerStates = new Dictionary<(string, string, string, int), bool>();
         private readonly IDictionary<(string DeviceId, int Channel), IDictionary<(InputDeviceEventType EventType, string EventCode), float>> _axisOutputValues = new Dictionary<(string, int), IDictionary<(InputDeviceEventType, string), float>>();
 
         public PlayLogic(
             ICreationManager creationManager,
             IDeviceManager deviceManager,
-            ISequencePlayer sequencePlayer)
+            ISequencePlayer sequencePlayer,
+            IMacroPlayer macroPlayer)
         {
+            _macroPlayer = macroPlayer;
             _creationManager = creationManager;
             _deviceManager = deviceManager;
             _sequencePlayer = sequencePlayer;
@@ -34,6 +42,7 @@ namespace BrickController2.BusinessLogic
         {
             var deviceIds = creation.GetDeviceIds();
             var sequenceNames = creation.GetSequenceNames();
+            var macroReferences = creation.GetMacroReferences();
 
             if (deviceIds.Count == 0)
             {
@@ -43,9 +52,19 @@ namespace BrickController2.BusinessLogic
             {
                 return CreationValidationResult.MissingDevice;
             }
-            else if (sequenceNames != null && sequenceNames.Any(sn => _creationManager.Sequences.FirstOrDefault(s => s.Name == sn) == null))
+            else if (sequenceNames.Any(sn => _creationManager.Sequences.FirstOrDefault(s => s.Name == sn) == null))
             {
                 return CreationValidationResult.MissingSequence;
+            }
+            else if (macroReferences.Any(mr =>
+            {
+                var device = _deviceManager.GetDeviceById(mr.DeviceId);
+                return device == null         // device not found
+                    || !device.SupportsMacros // no macro support
+                    || !device.AvailableMacros.Any(m => m.IsMatch(mr.MacroId, mr.Scope, mr.Choice, mr.Channel));
+            }))
+            {
+                return CreationValidationResult.MissingMacro;
             }
 
             return CreationValidationResult.Ok;
@@ -54,9 +73,22 @@ namespace BrickController2.BusinessLogic
         public bool ValidateControllerAction(ControllerAction controllerAction)
         {
             var device = _deviceManager.GetDeviceById(controllerAction.DeviceId);
-            var sequence = _creationManager.Sequences.FirstOrDefault(s => s.Name == controllerAction.SequenceName);
+            if (device == null)
+            {
+                return false;
+            }
 
-            return device != null && (controllerAction.ButtonType != ControllerButtonType.Sequence || sequence != null);
+            if (controllerAction.UsesSequence)
+            {
+                return _creationManager.Sequences.FirstOrDefault(s => s.Name == controllerAction.SequenceName) != null;
+            }
+
+            if (controllerAction.UsesMacro)
+            {
+                return device.AvailableMacros.Any(controllerAction.IsValidMacro);
+            }
+
+            return true;
         }
 
         public IEnumerable<string> GetMissingDevices(Creation creation)
@@ -66,12 +98,16 @@ namespace BrickController2.BusinessLogic
 
         public void StartPlay()
         {
+            _axisTriggerStates.Clear();
             _sequencePlayer.StartPlayer();
+            _macroPlayer.Start();
         }
 
         public void StopPlay()
         {
+            _axisTriggerStates.Clear();
             _sequencePlayer.StopPlayer();
+            _ = _macroPlayer.StopAsync();
         }
 
         public void ProcessGameControllerEvent(InputDeviceEventArgs e)
@@ -93,22 +129,48 @@ namespace BrickController2.BusinessLogic
                         foreach (var controllerAction in controllerEvent.ControllerActions)
                         {
                             var device = _deviceManager.GetDeviceById(controllerAction.DeviceId);
+                            if (device is null)
+                            {
+                                continue;
+                            }
                             var channel = controllerAction.Channel;
 
                             if (gameControllerEvent.Key.EventType == InputDeviceEventType.Button)
                             {
-                                var isPressed = gameControllerEvent.Value > 0.5;
+                                var isPressed = gameControllerEvent.Value > BUTTON_PRESSED_THRESHOLD;
                                 if (!ShouldProcessButtonEvent(isPressed, controllerAction))
                                 {
                                     continue;
                                 }
 
-                                var outputValue = ProcessButtonEvent(isPressed, controllerAction, device!.DeviceType);
+                                // handle macros separately as there is no real output value assigned
+                                if (controllerAction.ButtonType == ControllerButtonType.Macro)
+                                {
+                                    if (isPressed)
+                                    {
+                                        _macroPlayer.Invoke(device, controllerAction);
+                                    }
+                                    continue;
+                                }
+
+                                var outputValue = ProcessButtonEvent(isPressed, controllerAction, device);
                                 device.SetOutput(channel, outputValue);
                             }
                             else if (gameControllerEvent.Key.EventType == InputDeviceEventType.Axis)
                             {
-                                var (useAxisValue, axisValue) = ProcessAxisEvent(gameControllerEvent.Key.EventCode, gameControllerEvent.Value, controllerAction, device!.DeviceType);
+                                if (controllerAction.AxisType == ControllerAxisType.Sequence)
+                                {
+                                    ProcessAxisSequenceTrigger(gameControllerEvent.Key.EventCode, gameControllerEvent.Value, controllerAction);
+                                    continue;
+                                }
+
+                                if (controllerAction.AxisType == ControllerAxisType.Macro)
+                                {
+                                    ProcessAxisMacroTrigger(gameControllerEvent.Key.EventCode, gameControllerEvent.Value, controllerAction, device);
+                                    continue;
+                                }
+
+                                var (useAxisValue, axisValue) = ProcessAxisEvent(gameControllerEvent.Key.EventCode, gameControllerEvent.Value, controllerAction, device);
                                 if (useAxisValue)
                                 {
                                     StoreAxisOutputValue(axisValue, controllerAction.DeviceId, controllerAction.Channel, controllerEvent.EventType, controllerEvent.EventCode);
@@ -127,7 +189,7 @@ namespace BrickController2.BusinessLogic
             return controllerAction.ButtonType == ControllerButtonType.Normal || isPressed;
         }
 
-        private float ProcessButtonEvent(bool isPressed, ControllerAction controllerAction, DeviceType deviceType)
+        private float ProcessButtonEvent(bool isPressed, ControllerAction controllerAction, Device device)
         {
             var previousOutputs = GetPreviousOutputs(controllerAction);
             float currentOutput = 0;
@@ -179,7 +241,7 @@ namespace BrickController2.BusinessLogic
                     break;
 
                 case ControllerButtonType.Accelerator:
-                    var accelarationStep = GetAccelarationStep(deviceType);
+                    var accelarationStep = device.AccelarationStep;
                     accelarationStep = controllerAction.IsInvert ? -accelarationStep : accelarationStep;
                     currentOutput = Math.Min(Math.Max(previousOutputs[0] + accelarationStep, -1), 1);
                     break;
@@ -218,10 +280,52 @@ namespace BrickController2.BusinessLogic
             buttonOutputs[0] = value;
         }
 
-        private (bool UseAxisValue, float AxisValue) ProcessAxisEvent(string gameControllerEventCode, float axisValue, ControllerAction controllerAction, DeviceType deviceType)
+        private void ProcessAxisSequenceTrigger(string eventCode, float axisValue, ControllerAction controllerAction)
         {
-            var previousAxisValue = GetPreviousAxisOutput(gameControllerEventCode, controllerAction);
+            var key = (controllerAction.ControllerId, eventCode, controllerAction.DeviceId, controllerAction.Channel);
+            _axisTriggerStates.TryGetValue(key, out var wasActive);
 
+            var (isInDeadZone, normalizedValue) = NormalizeAxisValue(axisValue, controllerAction);
+            var isActive = !isInDeadZone && normalizedValue >= AXIS_TRIGGER_RATIO;
+            if (isActive == wasActive)
+            {
+                return;
+            }
+
+            _axisTriggerStates[key] = isActive;
+
+            if (isActive)
+            {
+                var sequence = _creationManager.Sequences.FirstOrDefault(s => s.Name == controllerAction.SequenceName);
+                if (sequence != null)
+                {
+                    _sequencePlayer.StartSequence(controllerAction.DeviceId, controllerAction.Channel, false, sequence);
+                }
+            }
+            else
+            {
+                _sequencePlayer.StopSequence(controllerAction.DeviceId, controllerAction.Channel);
+            }
+        }
+
+        private void ProcessAxisMacroTrigger(string eventCode, float axisValue, ControllerAction controllerAction, Device device)
+        {
+            var key = (controllerAction.ControllerId, eventCode, controllerAction.DeviceId, controllerAction.Channel);
+            _axisTriggerStates.TryGetValue(key, out var wasActive);
+
+            var (isInDeadZone, normalizedValue) = NormalizeAxisValue(axisValue, controllerAction);
+            var isActive = !isInDeadZone && normalizedValue >= AXIS_TRIGGER_RATIO;
+            if (isActive == wasActive)
+            {
+                return;
+            }
+
+            _axisTriggerStates[key] = isActive;
+            _macroPlayer.SetActive(device, controllerAction, isActive);
+        }
+
+        private static (bool IsInDeadZone, float Value) NormalizeAxisValue(float axisValue, ControllerAction controllerAction)
+        {
             axisValue = controllerAction.IsInvert ? -axisValue : axisValue;
 
             var axisDeadZone = controllerAction.AxisDeadZonePercent / 100F;
@@ -243,7 +347,22 @@ namespace BrickController2.BusinessLogic
             }
 
             axisValue = controllerAction.AxisActiveZonePercent > 0 ? axisValue * 100F / controllerAction.AxisActiveZonePercent : axisValue;
-            
+
+            return (false, axisValue);
+        }
+
+        private (bool UseAxisValue, float AxisValue) ProcessAxisEvent(string gameControllerEventCode, float axisValue, ControllerAction controllerAction, Device device)
+        {
+            var previousAxisValue = GetPreviousAxisOutput(gameControllerEventCode, controllerAction);
+
+            var (isInDeadZone, normalizedValue) = NormalizeAxisValue(axisValue, controllerAction);
+            if (isInDeadZone)
+            {
+                return (true, 0);
+            }
+
+            axisValue = normalizedValue;
+
             if (controllerAction.AxisCharacteristic == ControllerAxisCharacteristic.Exponential)
             {
                 // Cheat :)
@@ -320,7 +439,7 @@ namespace BrickController2.BusinessLogic
                 case ControllerAxisType.Accelerator:
                     if (Math.Abs(axisValue) == 1)
                     {
-                        var accelarationStep = GetAccelarationStep(deviceType);
+                        var accelarationStep = device.AccelarationStep;
                         axisValue = Math.Min(Math.Max(previousAxisValue + (axisValue * accelarationStep), -1), 1);
                     }
                     else
@@ -418,21 +537,6 @@ namespace BrickController2.BusinessLogic
             }
 
             return outputValue;
-        }
-
-        private float GetAccelarationStep(DeviceType deviceType)
-        {
-            switch (deviceType)
-            {
-                case DeviceType.BuWizz:
-                case DeviceType.BuWizz2:
-                case DeviceType.Infrared:
-                case DeviceType.SBrick:
-                    return 1F / 7;
-
-                default:
-                    return 0.1F;
-            }
         }
     }
 }

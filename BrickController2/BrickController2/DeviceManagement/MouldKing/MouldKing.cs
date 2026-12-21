@@ -5,7 +5,7 @@ using BrickController2.Extensions;
 namespace BrickController2.DeviceManagement.MouldKing;
 
 /// <summary>
-/// Vendor: Mould King and all it's device and implementation of IBluetoothLEDeviceManager
+/// Vendor: Mould King and all its devices and implementation of IBluetoothLEDeviceManager
 /// </summary>
 internal class MouldKing : Vendor<MouldKing>
 {
@@ -17,6 +17,9 @@ internal class MouldKing : Vendor<MouldKing>
         builder.ContainerBuilder.RegisterDevice<MK_DIY>(DeviceType.MK_DIY);
 
         // manually added devices
+        builder.RegisterDevice<MK3>()
+            .WithDeviceFactory(MK3.Device, MK3.TypeName);
+
         builder.RegisterDevice<MK3_8>()
             .WithDeviceFactory(MK3_8.Device, MK3_8.TypeName);
 
@@ -34,6 +37,8 @@ internal class MouldKing : Vendor<MouldKing>
             .WithDeviceFactory(MK6.Device3, $"{MK6.TypeName} Device 3");
 
         // device manager
-        builder.RegisterDeviceManager<MouldKingDeviceManager>();
+        builder.RegisterDeviceManager<MouldKingDeviceManager>()
+            .As<IMouldKingDeviceManager>()
+            .SingleInstance();
     }
 }

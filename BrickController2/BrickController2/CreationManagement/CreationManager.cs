@@ -1,12 +1,13 @@
 ﻿using BrickController2.DeviceManagement.Macros;
-using BrickController2.PlatformServices.InputDevice;
 using BrickController2.Helpers;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-using System.IO;
+using BrickController2.PlatformServices.InputDevice;
 using Newtonsoft.Json;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace BrickController2.CreationManagement
 {
@@ -126,6 +127,30 @@ namespace BrickController2.CreationManagement
             {
                 creation.Name = newName;
                 await _creationRepository.UpdateCreationAsync(creation);
+            }
+        }
+
+        public async Task<int> RemapDeviceAsync(Creation creation, string sourceDeviceId, string newDeviceId, CancellationToken token)
+        {
+            using (await _asyncLock.LockAsync(token))
+            {
+                var counter = 0;
+                foreach (var profile in creation.ControllerProfiles)
+                {
+                    foreach (var controllerEvent in profile.ControllerEvents)
+                    {
+                        foreach (var controllerAction in controllerEvent.ControllerActions)
+                        {
+                            // if remapping is applied, persist the change
+                            if (controllerAction.RemapDevice(sourceDeviceId, newDeviceId))
+                            {
+                                await _creationRepository.UpdateControllerActionAsync(controllerAction);
+                                counter++;
+                            }
+                        }
+                    }
+                }
+                return counter;
             }
         }
 

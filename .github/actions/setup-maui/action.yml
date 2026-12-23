@@ -13,6 +13,10 @@ inputs:
     description: Override the workload id passed to dotnet workload install (defaults to maui-<platform>).
     required: false
     default: ""
+  workload-version:
+    description: Workload set version to pin, e.g. 10.0.401. Empty installs the latest.
+    required: false
+    default: ""
 outputs:
   target-framework:
     description: The full target framework moniker, e.g. net10.0-android
@@ -53,7 +57,8 @@ runs:
           fi
           WORKLOAD_ID="maui-${{ inputs.platform }}"
         fi
-        dotnet workload install "$WORKLOAD_ID"
+        VERSION="${{ inputs.workload-version }}"
+        dotnet workload install "$WORKLOAD_ID" ${VERSION:+--version "$VERSION"}
 
     - id: app-version
       name: Get App Version from Build Properties

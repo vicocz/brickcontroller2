@@ -22,7 +22,7 @@ env:
 
 jobs:
   build-ios:
-    runs-on: xcode-27
+    runs-on: macos-26
     name: BrickController iOS Build
 
     steps:
@@ -32,6 +32,8 @@ jobs:
       uses: ./.github/actions/setup-maui
       with:
         platform: ios
+        # Latest workload set supporting Xcode 26.6; newer ones require Xcode 27
+        workload-version: '10.0.401'
 
     - name: Setup Xcode
       uses: ./.github/actions/setup-xcode

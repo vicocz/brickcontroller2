@@ -60,13 +60,13 @@ namespace BrickController2.UI.ViewModels
 
             ImportCreationCommand = commandFactory.ImportItemFromFileCommand(this);
             ImportCreationFromFileCommand = commandFactory.ImportItemFromJsonFileCommand(this);
-            ScanCreationCommand = new SafeCommand(ScanCreationAsync, () => BarcodeScanning.IsSupported);
+            ScanCreationCommand = new SafeCommand(() => RefreshSettingsCommandAfterAsync(ScanCreationAsync), () => BarcodeScanning.IsSupported);
             PasteCreationCommand = commandFactory.PasteItemFromClipboardCommand(this);
             OpenSettingsPageCommand = new SafeCommand(async () => await navigationService.NavigateToAsync<SettingsPageViewModel>(), () => !_dialogService.IsDialogOpen);
-            AddCreationCommand = new SafeCommand(async () => await AddCreationAsync());
+            AddCreationCommand = new SafeCommand(() => RefreshSettingsCommandAfterAsync(AddCreationAsync));
             CreationTappedCommand = new SafeCommand<Creation>(async creation => await NavigationService.NavigateToAsync<CreationPageViewModel>(new NavigationParameters(("creation", creation))));
-            DeleteCreationCommand = new SafeCommand<Creation>(async creation => await DeleteCreationAsync(creation));
-            PlayCreationCommand = new SafeCommand<Creation>(PlayAsync);
+            DeleteCreationCommand = new SafeCommand<Creation>(creation => RefreshSettingsCommandAfterAsync(() => DeleteCreationAsync(creation)));
+            PlayCreationCommand = new SafeCommand<Creation>(creation => RefreshSettingsCommandAfterAsync(() => PlayAsync(creation)));
             ShareCreationCommand = new SafeCommand<Creation>(async creation => await NavigationService.NavigateToAsync<CreationSharePageViewModel>(new NavigationParameters(("item", creation))));
             NavigateToDevicesCommand = new SafeCommand(async () => await NavigationService.NavigateToAsync<DeviceListPageViewModel>());
             NavigateToInputDeviceTesterCommand = new SafeCommand(async () => await NavigationService.NavigateToAsync<InputDeviceTesterPageViewModel>());
@@ -103,8 +103,30 @@ namespace BrickController2.UI.ViewModels
                 // (e.g. the settings page after a language change) was shown
                 OpenSettingsPageCommand.RaiseCanExecuteChanged();
 
-                await LoadCreationsAndDevicesAsync();
-                await RequestPermissionsAsync();
+                await RefreshSettingsCommandAfterAsync(async () =>
+                {
+                    await LoadCreationsAndDevicesAsync();
+                    await RequestPermissionsAsync();
+                });
+            }
+        }
+
+        /// <summary>
+        /// Runs an action that may show dialogs and re-evaluates the settings command afterwards.
+        /// The settings command is disabled while a dialog is open and the toolbar may have queried it in that time,
+        /// but nothing else raises CanExecuteChanged when the dialog is closed. This also holds if the action is
+        /// cancelled or throws.
+        /// </summary>
+        /// <param name="action">The action that may open dialogs.</param>
+        private async Task RefreshSettingsCommandAfterAsync(Func<Task> action)
+        {
+            try
+            {
+                await action();
+            }
+            finally
+            {
+                OpenSettingsPageCommand.RaiseCanExecuteChanged();
             }
         }
 

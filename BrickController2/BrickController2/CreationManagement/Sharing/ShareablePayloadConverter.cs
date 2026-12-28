@@ -100,10 +100,12 @@ internal class ShareablePayloadConverter<TModel> : JsonConverter<ShareablePayloa
         else
         {
             using var output = new MemoryStream();
-            using var zip = new GZipStream(output, CompressionMode.Compress);
-            zip.Write(Encoding.UTF8.GetBytes(payload));
-            zip.Flush();
+            using (var zip = new GZipStream(output, CompressionMode.Compress, leaveOpen: true))
+            {
+                zip.Write(Encoding.UTF8.GetBytes(payload));
+            }
 
+            // the GZipStream must be disposed before reading the buffer, otherwise the final block and the GZip trailer (CRC-32, length) are missing
             // zipped byte[] is writen as base64
             writer.WriteValue(output.ToArray());
         }

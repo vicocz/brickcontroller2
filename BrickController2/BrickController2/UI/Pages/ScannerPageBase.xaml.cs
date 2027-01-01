@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Maui.Controls;
-using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Devices;
 using BrickController2.UI.Services.Background;
 using BrickController2.UI.Services.Dialog;
@@ -13,7 +12,6 @@ using ZXing.Net.Maui;
 
 namespace BrickController2.UI.Pages;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class ScannerPageBase
 {
     private const string PreferencesSection = "Scanner";

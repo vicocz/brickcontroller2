@@ -8,8 +8,8 @@ See the [user guide](doc/en/README.md) for help on [devices](doc/en/README.md#de
 
 ## Supported platforms
 
-- Android 5.0+
-- iOS 12.2+
+- Android 7.0+
+- iOS 15.0+
 - Windows 10 version 1809 or higher
 - Windows 11
 

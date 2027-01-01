@@ -4,13 +4,11 @@ using BrickController2.UI.Controls.Devices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui;
 using Microsoft.Maui.Controls;
-using Microsoft.Maui.Controls.Xaml;
 
 using Device = BrickController2.DeviceManagement.Device;
 
 namespace BrickController2.UI.Controls
 {
-    [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class DeviceChannelSelector : ContentView
     {
         private static IComponentContext? _componentContext;

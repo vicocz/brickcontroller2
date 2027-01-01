@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using BrickController2.DeviceManagement;
-using Microsoft.Maui.Controls.Xaml;
 
 using Device = BrickController2.DeviceManagement.Device;
 
@@ -12,7 +11,6 @@ namespace BrickController2.UI.Controls.Devices;
 /// Presents a single Picker whose items are the 1-based channel names ("1", "2", ...),
 /// while internally mapping to/from the 0-based <see cref="SelectedChannel"/> index.
 /// </summary>
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class GenericChannelSelectorView : DeviceChannelSelectorViewBase, IDeviceChannelSelectorView
 {
     public static DeviceType DeviceType => DeviceType.Unknown;

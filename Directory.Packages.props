@@ -3,9 +3,10 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Autofac" Version="9.3.4" />
-    <PackageVersion Include="Autofac.Extensions.DependencyInjection" Version="11.0.2" />
+    <PackageVersion Include="Autofac" Version="9.3.5" />
+    <PackageVersion Include="Autofac.Extensions.DependencyInjection" Version="11.0.3" />
     <PackageVersion Include="Markdig" Version="1.4.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.20" />
     <PackageVersion Include="Microsoft.Maui.Essentials" Version="11.0.20" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />

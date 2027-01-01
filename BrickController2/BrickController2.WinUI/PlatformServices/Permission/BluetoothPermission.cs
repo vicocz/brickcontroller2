@@ -7,5 +7,7 @@ namespace BrickController2.Windows.PlatformServices.Permission;
 
 public class BluetoothPermission : BasePlatformPermission, IBluetoothPermission
 {
-    protected override Func<IEnumerable<string>> RequiredDeclarations => () => ["bluetooth"];
+    private static readonly string[] Declarations = ["bluetooth"];
+
+    protected override Func<IEnumerable<string>> RequiredDeclarations => static () => Declarations;
 }

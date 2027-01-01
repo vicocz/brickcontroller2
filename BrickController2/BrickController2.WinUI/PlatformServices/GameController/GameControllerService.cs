@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using Microsoft.Maui.Dispatching;
+﻿using Microsoft.Maui.Dispatching;
 using Windows.Gaming.Input;
 using BrickController2.InputDeviceManagement;
 using BrickController2.PlatformServices.InputDeviceService;
@@ -26,10 +24,9 @@ internal class GameControllerService : InputDeviceServiceBase<GamepadController>
 
     public override void Initialize()
     {
-        // get all available gamepads
-        if (Gamepad.Gamepads.Any())
+        foreach (var gamepad in Gamepad.Gamepads)
         {
-            AddDevices(Gamepad.Gamepads);
+            AddDevice(gamepad);
         }
 
         // register gamepad events
@@ -59,32 +56,31 @@ internal class GameControllerService : InputDeviceServiceBase<GamepadController>
         }
     }
 
-    private void Gamepad_GamepadAdded(object? sender, Gamepad e)
+    private void Gamepad_GamepadAdded(object? sender, Gamepad gamepad)
     {
-        // ensure created in UI thread
-        _ = _mainThreadService.RunOnMainThread(() => AddDevices([e]));
+        _ = _mainThreadService.RunOnMainThread(() => AddDevice(gamepad));
     }
 
-    private void AddDevices(IEnumerable<Gamepad> gamepads)
+    private void AddDevice(Gamepad gamepad)
     {
         lock (_lockObject)
         {
-            var dispatcher = _dispatcherProvider.GetForCurrentThread();
-            foreach (var gamepad in gamepads)
+            var rawController = RawGameController.FromGameController(gamepad);
+            if (rawController is null)
             {
-                var rawController = RawGameController.FromGameController(gamepad);
-                if (rawController == null)
-                {
-                    // this might be some orphan, hard to say
-                    continue;
-                }
-                // get first unused number and apply it
-                int controllerNumber = GetFirstUnusedInputDeviceNumber();
-                var newController = new GamepadController(InputDeviceEventService, gamepad!, rawController, controllerNumber, dispatcher!.CreateTimer());
-
-                // UniquePersistentDeviceId looks like "{wgi/nrid/]Xd\\h-M1mO]-il0l-4L\\-Gebf:^3->kBRhM-d4}\0"                
-                AddInputDevice(newController);
+                return;
             }
+
+            var dispatcher = _dispatcherProvider.GetForCurrentThread();
+            int controllerNumber = GetFirstUnusedInputDeviceNumber();
+            var newController = new GamepadController(
+                InputDeviceEventService,
+                gamepad,
+                rawController,
+                controllerNumber,
+                dispatcher!.CreateTimer());
+
+            AddInputDevice(newController);
         }
     }
 }

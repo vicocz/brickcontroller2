@@ -17,13 +17,13 @@ public class BleScanner
     private readonly BluetoothLEAdvertisementWatcher _passiveWatcher;
     private readonly BluetoothLEAdvertisementWatcher _activeWatcher;
 
-    private static readonly IReadOnlySet<byte> AdvertismentDataTypes = new HashSet<byte>(
-    [
+    private static readonly IReadOnlySet<byte> AdvertismentDataTypes = new HashSet<byte>()
+    {
         BluetoothLEAdvertisementDataTypes.ManufacturerSpecificData,
         BluetoothLEAdvertisementDataTypes.CompleteService128BitUuids,
         BluetoothLEAdvertisementDataTypes.IncompleteService128BitUuids,
         BluetoothLEAdvertisementDataTypes.CompleteLocalName
-    ]);
+    };
 
     public BleScanner(Action<ScanResult> scanCallback)
     {

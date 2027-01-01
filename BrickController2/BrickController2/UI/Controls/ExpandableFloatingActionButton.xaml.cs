@@ -109,7 +109,7 @@ public partial class ExpandableFloatingActionButton : ContentView
         }
     }
 
-    private void OnFabClicked(object sender, EventArgs e)
+    private void OnFabClicked(object? sender, EventArgs e)
     {
         _isMenuOpen = !_isMenuOpen;
 
@@ -136,7 +136,7 @@ public partial class ExpandableFloatingActionButton : ContentView
         }
     }
 
-    private void OnOverlayTapped(object sender, EventArgs e)
+    private void OnOverlayTapped(object? sender, EventArgs e)
     {
         if (_isMenuOpen)
         {

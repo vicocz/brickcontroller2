@@ -16,6 +16,9 @@ public class BleDevice : IBluetoothLEDevice
 {
     private const string AqsFilter = "(System.Devices.Aep.ProtocolId:=\"{bb7bb05e-5972-42b5-94fc-76eaa7084d49}\")";
     private const string DeviceAddressPropertyKey = "System.Devices.Aep.DeviceAddress";
+
+    private static readonly string[] DeviceWatcherProperties = [DeviceAddressPropertyKey];
+
     // Default timeout for finding a Bluetooth LE device if not present in Windows cache
     private static readonly TimeSpan DefaultDeviceFindTimeout = TimeSpan.FromSeconds(8);
 
@@ -328,7 +331,7 @@ public class BleDevice : IBluetoothLEDevice
         // otherwise look via watcher using AQS filter for BLE devices
         var watcher = DeviceInformation.CreateWatcher(
             AqsFilter,
-            [DeviceAddressPropertyKey],
+            DeviceWatcherProperties,
             DeviceInformationKind.AssociationEndpoint);
 
         var findDeviceIdSource = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -7,5 +7,7 @@ namespace BrickController2.Windows.PlatformServices.Permission;
 
 public class ReadWriteExternalStoragePermission : BasePlatformPermission, IReadWriteExternalStoragePermission
 {
-    protected override Func<IEnumerable<string>> RequiredDeclarations => () => ["removableStorage"];
+    private static readonly string[] Declarations = ["removableStorage"];
+
+    protected override Func<IEnumerable<string>> RequiredDeclarations => static () => Declarations;
 }

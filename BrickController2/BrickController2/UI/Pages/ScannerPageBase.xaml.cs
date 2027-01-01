@@ -86,7 +86,7 @@ public partial class ScannerPageBase
         }
     }
 
-    private async void SwitchCameraClicked(object sender, EventArgs e)
+    private async void SwitchCameraClicked(object? sender, EventArgs e)
     {
         if (_cameras.Count < 2)
         {
@@ -160,17 +160,17 @@ public partial class ScannerPageBase
         }
     }
 
-    private void TorchClicked(object sender, EventArgs e)
+    private void TorchClicked(object? sender, EventArgs e)
     {
         _viewModel.IsTorchOn = !_viewModel.IsTorchOn;
     }
 
-    private void ZoomChanged(object sender, ValueChangedEventArgs e)
+    private void ZoomChanged(object? sender, ValueChangedEventArgs e)
     {
         CameraView.ZoomFactor = (float)e.NewValue;
     }
 
-    private void BarcodesDetected(object sender, BarcodeDetectionEventArgs e)
+    private void BarcodesDetected(object? sender, BarcodeDetectionEventArgs e)
     {
         _viewModel.OnBarcodeDetected(e.Results);
     }

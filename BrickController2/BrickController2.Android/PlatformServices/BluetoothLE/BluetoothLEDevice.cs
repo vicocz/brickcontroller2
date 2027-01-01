@@ -1,11 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Android.Bluetooth;
 using Android.Content;
-using Android.OS;
 using Android.Runtime;
 using Java.Util;
 using BrickController2.PlatformServices.BluetoothLE;
@@ -75,13 +73,17 @@ namespace BrickController2.Droid.PlatformServices.BluetoothLE
                         return null;
                     }
 
-                    if (Build.VERSION.SdkInt >= BuildVersionCodes.M)
+                    if (OperatingSystem.IsAndroidVersionAtLeast(37))
                     {
-                        _bluetoothGatt = _bluetoothDevice.ConnectGatt(_context, autoConnect, this, BluetoothTransports.Le);
+                        using var builder = new BluetoothGattConnectionSettings.Builder();
+                        builder.SetAutoConnectEnabled(autoConnect);
+                        builder.SetTransport((int)BluetoothTransports.Le);
+                        using var settings = builder.Build();
+                        _bluetoothGatt = _bluetoothDevice.ConnectGatt(settings, DirectExecutor.Instance, this);
                     }
                     else
                     {
-                        _bluetoothGatt = _bluetoothDevice.ConnectGatt(_context, autoConnect, this);
+                        _bluetoothGatt = _bluetoothDevice.ConnectGatt(_context, autoConnect, this, BluetoothTransports.Le);
                     }
 
                     if (_bluetoothGatt is null)
@@ -103,6 +105,14 @@ namespace BrickController2.Droid.PlatformServices.BluetoothLE
                     return result;
                 }
             }
+        }
+
+        // Keep callbacks on the Bluetooth delivery thread as in the pre-37 overload.
+        private sealed class DirectExecutor : Java.Lang.Object, Java.Util.Concurrent.IExecutor
+        {
+            public static readonly DirectExecutor Instance = new();
+
+            public void Execute(Java.Lang.IRunnable? command) => command?.Run();
         }
 
         internal void Disconnect()

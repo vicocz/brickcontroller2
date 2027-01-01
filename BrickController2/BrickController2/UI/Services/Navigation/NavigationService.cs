@@ -1,8 +1,11 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.Maui.Controls;
 using BrickController2.UI.DI;
+using BrickController2.UI.Pages;
 using BrickController2.UI.ViewModels;
 
 namespace BrickController2.UI.Services.Navigation
@@ -12,11 +15,21 @@ namespace BrickController2.UI.Services.Navigation
         private readonly PageFactory _pageFactory;
         private readonly ViewModelFactory _viewModelFactory;
 
-        public NavigationService(PageFactory pageFactory, ViewModelFactory viewModelFactory)
+        private readonly Dictionary<Type, PageViewModelBase> _rootViewModels = [];
+
+        public NavigationService(PageFactory pageFactory, ViewModelFactory viewModelFactory, NavigationState state)
         {
             _pageFactory = pageFactory;
             _viewModelFactory = viewModelFactory;
+            State = state;
         }
+
+        public NavigationState State { get; }
+
+        public void RegisterRootViewModel(PageViewModelBase viewModel) => _rootViewModels[viewModel.GetType()] = viewModel;
+
+        public T? GetRootViewModel<T>() where T : PageViewModelBase =>
+            _rootViewModels.TryGetValue(typeof(T), out var vm) ? (T)vm : null;
 
         public Task NavigateToAsync<T>(NavigationParameters? parameters = null) where T : PageViewModelBase
         {
@@ -42,7 +55,14 @@ namespace BrickController2.UI.Services.Navigation
             return Navigation.PopAsync();
         }
 
-        private static INavigation Navigation => Application.Current!.Windows[0].Page!.Navigation;
+        private static Page? RootPage => Application.Current?.Windows.FirstOrDefault()?.Page;
+
+        private static INavigation Navigation => RootPage switch
+        {
+            TabbedPage { CurrentPage: { } currentTab } => currentTab.Navigation,
+            { } page => page.Navigation,
+            _ => throw new InvalidOperationException("root page not available.")
+        };
 
         private Type GetPageType<T>() where T : PageViewModelBase
         {

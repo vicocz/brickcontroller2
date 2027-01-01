@@ -25,6 +25,22 @@ namespace BrickController2.UI.ViewModels
                 () => HasHelp);
         }
 
+        public NavigationState NavState => NavigationService.State;
+
+        /// <summary>
+        /// Bottom bar root this page belongs to; null when the page does not define one.
+        /// </summary>
+        public virtual string? RootKey => this switch
+        {
+            CreationListPageViewModel => RootKeys.Creations,
+            DeviceListPageViewModel => RootKeys.Devices,
+            SequenceListPageViewModel => RootKeys.Sequences,
+            AboutPageViewModel or SettingsPageViewModel or InputDeviceTesterPageViewModel or HelpPageViewModel => RootKeys.More,
+            _ => null
+        };
+
+
+
         public virtual void OnAppearing()
         {
             _disappearingTokenSource?.Cancel();

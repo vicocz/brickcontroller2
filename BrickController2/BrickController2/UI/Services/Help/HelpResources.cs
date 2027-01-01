@@ -23,7 +23,9 @@ internal static class HelpResources
     {
         foreach (var folder in GetLanguageFolders(culture))
         {
-            var key = $"{Prefix}{folder}/{topic.Path}/README.md";
+            var key = topic.IsHome
+                ? $"{Prefix}{folder}/README.md"
+                : $"{Prefix}{folder}/{topic.Path}/README.md";
             if (Resources.Value.TryGetValue(key, out var resourceName))
             {
                 return resourceName;

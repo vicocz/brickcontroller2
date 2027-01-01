@@ -1,9 +1,13 @@
-﻿using BrickController2.UI.Services.Navigation;
+﻿using BrickController2.PlatformServices.Localization;
+using BrickController2.UI.Services.Navigation;
 using BrickController2.UI.Services.Settings;
+using BrickController2.UI.Services.Theme;
 using BrickController2.UI.Services.Translation;
 using BrickController2.UI.ViewModels.Settings;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace BrickController2.UI.ViewModels
 {

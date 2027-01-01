@@ -21,7 +21,7 @@
     <Color x:Key="HeaderBackgroundColor">#303030</Color>
     <Color x:Key="HeaderItemColor">White</Color>
     <Color x:Key="DividerColor">#303030</Color>
-    <Color x:Key="FooterBackgroudColor">#303030</Color>
+    <Color x:Key="FooterBackgroundColor">#303030</Color>
     <Color x:Key="DialogBackgroundColor">#202020</Color>
     <Color x:Key="DialogBorderColor">Gray</Color>
     <Color x:Key="DeleteSwipeItemBackgroundColor">Red</Color>

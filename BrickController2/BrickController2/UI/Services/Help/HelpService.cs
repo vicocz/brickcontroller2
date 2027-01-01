@@ -9,7 +9,7 @@ internal class HelpService : IHelpService
 {
     public const string LinkScheme = "help://";
 
-    private static readonly Regex TopicFile = new(@"^(?<topic>.+)/README\.md$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex TopicFile = new(@"^(?:(?<topic>.+)/)?README\.md$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public bool HasHelp(HelpTopic topic) => HelpResources.Exists(topic);
 
@@ -30,7 +30,7 @@ internal class HelpService : IHelpService
         }
 
         // resolve relative to the folder of the current topic
-        var baseUri = new Uri($"http://help/{from.Path}/");
+        var baseUri = new Uri(from.IsHome ? "http://help/" : $"http://help/{from.Path}/");
         if (!Uri.TryCreate(baseUri, target, out var resolved))
         {
             return null;

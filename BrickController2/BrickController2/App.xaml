@@ -86,6 +86,23 @@
             <Setter Property="FontSize" Value="Large"/>
         </Style>
         
+        <Style TargetType="NavigationPage" ApplyToDerivedTypes="True">
+            <Setter Property="BarBackgroundColor" Value="{DynamicResource NavigationBarColor}"/>
+            <Setter Property="BarTextColor" Value="{DynamicResource NavigationBarItemColor}"/>
+        </Style>
+
+        <Style x:Key="BottomTabbedPageStyle" TargetType="TabbedPage">
+            <Setter Property="BarBackgroundColor" Value="{DynamicResource FooterBackgroundColor}"/>
+            <Setter Property="SelectedTabColor" Value="{DynamicResource PrimaryColor}"/>
+            <Setter Property="UnselectedTabColor" Value="{DynamicResource PrimaryColor}"/>
+        </Style>
+
+        <Style x:Key="TopTabbedPageStyle" TargetType="TabbedPage">
+            <Setter Property="BarBackgroundColor" Value="{DynamicResource NavigationBarColor}"/>
+            <Setter Property="SelectedTabColor" Value="{DynamicResource NavigationBarItemColor}"/>
+            <Setter Property="UnselectedTabColor" Value="{DynamicResource NavigationBarItemColor}"/>
+        </Style>
+
         <!-- Header bar -->
 
         <Style x:Key="HeaderGridStyle" TargetType="Grid">
@@ -94,20 +111,14 @@
             <Setter Property="ColumnSpacing" Value="6"/>
         </Style>
 
-        <!-- Footer bar -->
+        <!-- More page styles -->
 
-        <Style x:Key="FooterGridStyle" TargetType="Grid">
-            <Setter Property="BackgroundColor" Value="{DynamicResource FooterBackgroudColor}"/>
-            <Setter Property="Padding" Value="4"/>
-            <Setter Property="ColumnSpacing" Value="6"/>
-        </Style>
-
-        <Style x:Key="FooterColorImageStyle" TargetType="controls:ColorImage">
-            <Setter Property="WidthRequest" Value="20"/>
-            <Setter Property="HeightRequest" Value="20"/>
+        <Style x:Key="MoreMenuItemColorImageStyle" TargetType="controls:ColorImage">
+            <Setter Property="WidthRequest" Value="24"/>
+            <Setter Property="HeightRequest" Value="24"/>
             <Setter Property="Color" Value="{DynamicResource PrimaryColor}"/>
         </Style>
-        
+
         <!-- CollectionView related -->
 
         <Style x:Key="CollectionViewHeaderGridStyle" TargetType="Grid">

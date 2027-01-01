@@ -2,12 +2,10 @@
 using BrickController2.UI.Converters;
 using System.Windows.Input;
 using Microsoft.Maui.Controls;
-using Microsoft.Maui.Controls.Xaml;
 using Device = BrickController2.DeviceManagement.Device;
 
 namespace BrickController2.UI.Controls
 {
-    [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class DeviceOutputTesterControl : ContentView
     {
 		public DeviceOutputTesterControl ()

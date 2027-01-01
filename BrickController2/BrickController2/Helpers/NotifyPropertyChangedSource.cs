@@ -12,7 +12,8 @@ namespace BrickController2.Helpers
             if (PropertyChanged is null)
                 return;
 
-            Microsoft.Maui.ApplicationModel.MainThread.BeginInvokeOnMainThread(() => PropertyChanged.Invoke(this, new PropertyChangedEventArgs(propertyName)));
+            // The last subscriber may unsubscribe between posting and execution, so the event can be null by then.
+            Microsoft.Maui.ApplicationModel.MainThread.BeginInvokeOnMainThread(() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName)));
         }
     }
 }

@@ -268,6 +268,15 @@ namespace BrickController2.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Advanced.
+        /// </summary>
+        internal static string Advanced {
+            get {
+                return ResourceManager.GetString("Advanced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Advanced settings.
         /// </summary>
         internal static string AdvancedSettings {
@@ -754,6 +763,15 @@ namespace BrickController2.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Tap to collapse.
+        /// </summary>
+        internal static string CollapseGroup {
+            get {
+                return ResourceManager.GetString("CollapseGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Confirm.
         /// </summary>
         internal static string Confirm {
@@ -1119,6 +1137,15 @@ namespace BrickController2.Resources {
         internal static string Expand {
             get {
                 return ResourceManager.GetString("Expand", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tap to expand.
+        /// </summary>
+        internal static string ExpandGroup {
+            get {
+                return ResourceManager.GetString("ExpandGroup", resourceCulture);
             }
         }
         

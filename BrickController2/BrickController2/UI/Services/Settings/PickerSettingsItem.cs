@@ -61,6 +61,9 @@ public class PickerSettingsItem : ISettingsItem
     public virtual int Order => 100;
 
     /// <inheritdoc />
+    public virtual bool IsAdvanced => false;
+
+    /// <inheritdoc />
     public virtual void Attach()
     {
         // nothing to subscribe to

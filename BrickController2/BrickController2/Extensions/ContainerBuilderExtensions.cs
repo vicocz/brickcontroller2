@@ -30,6 +30,16 @@ public static class ContainerBuilderExtensions
         => builder.RegisterType<TItem>().As<ISettingsItem>().InstancePerDependency();
 
     /// <summary>
+    /// Register <typeparamref name="TSummary"/> as the one-line summary of a settings group (<see cref="ISettingsGroupSummary"/>).
+    /// A new instance is created per settings page, like the rows.
+    /// </summary>
+    /// <param name="builder">DI container builder</param>
+    /// <returns>Registration builder in order to allow additional registration</returns>
+    public static IRegistrationBuilder<TSummary, ConcreteReflectionActivatorData, SingleRegistrationStyle> RegisterSettingsGroupSummary<TSummary>(this ContainerBuilder builder)
+        where TSummary : class, ISettingsGroupSummary
+        => builder.RegisterType<TSummary>().As<ISettingsGroupSummary>().InstancePerDependency();
+
+    /// <summary>
     /// Register device of <typeparamref name="TDevice"/> type as a keyed service with its DeviceType.
     /// </summary>
     /// <returns>Registration instance to suppport fluent API</returns>

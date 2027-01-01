@@ -21,20 +21,20 @@
             <!-- Picker row: label, picker button, optional status line and divider -->
             <DataTemplate x:Key="PickerTemplate" x:DataType="settings:SettingsItemViewModel">
                 <Grid ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding Item.IsVisible}">
-                    <Label Text="{Binding Title}" FontSize="Large" VerticalOptions="Center"/>
+                    <Label Text="{Binding Title}" FontSize="Medium" VerticalOptions="Center"/>
                     <Button Grid.Column="1" Text="{Binding Item.Value}" Command="{Binding Item.Command}" Style="{StaticResource PickerButtonStyle}" HorizontalOptions="FillAndExpand"/>
                     <!-- hidden when empty so rows without status get no extra gap -->
-                    <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Item.Status}" IsVisible="{Binding Item.Status, Converter={StaticResource IsNotEmpty}}" FontSize="Small" Margin="0,5,0,0"/>
-                    <BoxView Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource DividerBoxViewStyle}" Margin="5,10,5,10"/>
+                    <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Item.Status}" IsVisible="{Binding Item.Status, Converter={StaticResource IsNotEmpty}}" FontSize="Small" Margin="0,2,0,0"/>
+                    <BoxView Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource DividerBoxViewStyle}" Margin="5,6,5,6"/>
                 </Grid>
             </DataTemplate>
 
             <!-- Toggle row: label, switch and divider -->
             <DataTemplate x:Key="ToggleTemplate" x:DataType="settings:SettingsToggleItemViewModel">
                 <Grid ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto" IsVisible="{Binding ToggleItem.IsVisible}">
-                    <Label Text="{Binding Title}" FontSize="Large" VerticalOptions="Center"/>
+                    <Label Text="{Binding Title}" FontSize="Medium" VerticalOptions="Center"/>
                     <Switch Grid.Column="1" IsToggled="{Binding ToggleItem.IsToggled, Mode=TwoWay}" HorizontalOptions="End" VerticalOptions="Center"/>
-                    <BoxView Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource DividerBoxViewStyle}" Margin="5,10,5,10"/>
+                    <BoxView Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource DividerBoxViewStyle}" Margin="5,6,5,6"/>
                 </Grid>
             </DataTemplate>
 
@@ -54,9 +54,43 @@
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="settings:SettingsItemGroupViewModel">
                                 <VerticalStackLayout IsVisible="{Binding IsVisible}">
-                                    <Label Text="{Binding Title}" FontSize="Medium" FontAttributes="Bold" Margin="0,10,0,10"/>
-                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}"
-                                                         BindableLayout.ItemTemplateSelector="{StaticResource SettingsItemTemplateSelector}"/>
+                                    <!-- Group header: visible labels plus a text-less transparent Button over the whole row, so the header is
+                                         focusable and operable by keyboard (a Button cannot left-align its text, hence the labels below it) -->
+                                    <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="44" Margin="0,6,0,6">
+                                        <Label Text="{Binding Title}" FontSize="Medium" FontAttributes="Bold" VerticalOptions="Center"
+                                               AutomationProperties.IsInAccessibleTree="False"/>
+                                        <Label Grid.Column="1" Text="{Binding ChevronText}" FontSize="Medium" VerticalOptions="Center"
+                                               AutomationProperties.IsInAccessibleTree="False"/>
+                                        <Button Grid.ColumnSpan="2" Command="{Binding ToggleExpandedCommand}"
+                                                BackgroundColor="Transparent" BorderWidth="0" MinimumHeightRequest="44"
+                                                SemanticProperties.Description="{Binding Title}"
+                                                SemanticProperties.Hint="{Binding HeaderHint}"/>
+                                    </Grid>
+
+                                    <!-- One grey line below the header of a collapsed group -->
+                                    <Label Text="{Binding Summary}" IsVisible="{Binding ShowSummary}" FontSize="Small"
+                                           TextColor="{DynamicResource SecondaryTextColor}" Margin="0,0,0,6"/>
+
+                                    <!-- Rows of the group, shown while the group is expanded -->
+                                    <VerticalStackLayout IsVisible="{Binding IsExpanded}">
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}"
+                                                             BindableLayout.ItemTemplateSelector="{StaticResource SettingsItemTemplateSelector}"/>
+
+                                        <!-- Rarely used rows: own collapsed sub-area, only offered while at least one of its rows is visible -->
+                                        <VerticalStackLayout IsVisible="{Binding HasAdvancedItems}" Margin="20,0,0,0">
+                                            <Grid MinimumHeightRequest="44">
+                                                <Label Text="{Binding AdvancedTitle}" FontSize="Small" FontAttributes="Bold" VerticalOptions="Center"
+                                                       AutomationProperties.IsInAccessibleTree="False"/>
+                                                <Button Command="{Binding ToggleAdvancedCommand}"
+                                                        BackgroundColor="Transparent" BorderWidth="0" MinimumHeightRequest="44"
+                                                        SemanticProperties.Description="{Binding AdvancedDescription}"
+                                                        SemanticProperties.Hint="{Binding AdvancedHint}"/>
+                                            </Grid>
+                                            <VerticalStackLayout IsVisible="{Binding IsAdvancedExpanded}"
+                                                                 BindableLayout.ItemsSource="{Binding AdvancedItems}"
+                                                                 BindableLayout.ItemTemplateSelector="{StaticResource SettingsItemTemplateSelector}"/>
+                                        </VerticalStackLayout>
+                                    </VerticalStackLayout>
                                 </VerticalStackLayout>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>

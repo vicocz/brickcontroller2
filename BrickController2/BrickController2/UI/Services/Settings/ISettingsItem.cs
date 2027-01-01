@@ -59,6 +59,12 @@ public interface ISettingsItem : INotifyPropertyChanged
     int Order => 100;
 
     /// <summary>
+    /// Whether the row is rarely used or risky: such rows are shown in the collapsed "Advanced" sub-area at the end of their group
+    /// instead of the main part of the group. Defaults to <c>false</c> so existing implementations keep working.
+    /// </summary>
+    bool IsAdvanced => false;
+
+    /// <summary>
     /// Called when the settings page appeared: subscribe to platform events and refresh.
     /// </summary>
     void Attach();

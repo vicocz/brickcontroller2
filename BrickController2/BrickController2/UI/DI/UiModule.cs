@@ -66,6 +66,9 @@ namespace BrickController2.UI.DI
             // custom channel selectors
             builder.RegisterType<BuWizzChannelSelectorView>().Keyed<DeviceChannelSelectorViewBase>(DeviceType.BuWizz2);
 
+            // One-line summaries shown below the header of a collapsed group (groups without one show no summary line)
+            builder.RegisterSettingsGroupSummary<GeneralSettingsGroupSummary>();
+
             // Built-in rows of the settings page (one set per settings page).
             // Platform projects register their own rows the same way; the view model sorts by ISettingsItem.Order,
             // so the result does not depend on the module registration order (platform modules are registered before this one).

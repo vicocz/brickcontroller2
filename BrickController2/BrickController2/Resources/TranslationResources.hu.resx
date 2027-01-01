@@ -567,6 +567,15 @@
   <data name="Theme" xml:space="preserve">
     <value>Téma</value>
   </data>
+  <data name="Advanced" xml:space="preserve">
+    <value>Speciális</value>
+  </data>
+  <data name="ExpandGroup" xml:space="preserve">
+    <value>Koppintson a kibontáshoz</value>
+  </data>
+  <data name="CollapseGroup" xml:space="preserve">
+    <value>Koppintson az összecsukáshoz</value>
+  </data>
   <data name="TurnOnBluetoothToConnect" xml:space="preserve">
     <value>Bluetooth eszköz kapcsolódáshoz kapcsold be a bluetooth-t</value>
   </data>

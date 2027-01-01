@@ -50,6 +50,7 @@ public class PickerSettingsItemTests
         ISettingsItem item = new PickerSettingsItem("Title", () => "A", () => Task.CompletedTask);
 
         item.IsVisible.Should().BeTrue();
+        item.IsAdvanced.Should().BeFalse();
         item.Status.Should().BeEmpty();
         item.Invoking(i => { i.Attach(); i.Detach(); }).Should().NotThrow();
     }

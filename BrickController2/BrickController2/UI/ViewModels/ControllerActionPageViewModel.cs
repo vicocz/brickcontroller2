@@ -281,6 +281,9 @@ namespace BrickController2.UI.ViewModels
 
         private bool SupportsMacroScope(MacroScope scope) =>
             ControllerEvent?.EventType == PlatformServices.InputDevice.InputDeviceEventType.Button &&
+            DeviceSupportsMacroScope(scope);
+
+        private bool DeviceSupportsMacroScope(MacroScope scope) =>
             _selectedDevice?.SupportsMacros == true &&
             (_selectedDevice?.SupportsDynamicMacros == true || AvailableMacros.Any(m => m.Scope == scope));
 
@@ -712,8 +715,11 @@ namespace BrickController2.UI.ViewModels
 
         private async Task SelectAxisTypeAsync()
         {
+            var allowAxisMacro = IsChannelScope && DeviceSupportsMacroScope(MacroScope.Channel);
             var result = await _dialogService.ShowSelectionDialogAsync(
-                Enum.GetNames(typeof(ControllerAxisType)),
+                Enum.GetNames(typeof(ControllerAxisType))
+                    .Where(n => allowAxisMacro || n != nameof(ControllerAxisType.Macro))
+                    .ToArray(),
                 Translate("AxisType"),
                 Translate("Cancel"),
                 DisappearingToken);

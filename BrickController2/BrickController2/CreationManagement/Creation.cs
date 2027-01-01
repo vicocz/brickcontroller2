@@ -89,7 +89,7 @@ namespace BrickController2.CreationManagement
                 {
                     foreach (var controllerAction in controllerEvent.ControllerActions)
                     {
-                        if (controllerAction.ButtonType == ControllerButtonType.Macro)
+                        if (controllerAction.UsesMacro)
                         {
                             int? channel = controllerAction.HasChannel ? controllerAction.Channel : null;
                             macroReferences.Add((controllerAction.DeviceId, controllerAction.MacroId, controllerAction.MacroScope, controllerAction.MacroChoice, channel));

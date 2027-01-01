@@ -906,6 +906,9 @@
   <data name="Repeatable" xml:space="preserve">
     <value>Wiederholbar</value>
   </data>
+  <data name="Toggle" xml:space="preserve">
+    <value>Umschalten</value>
+  </data>
   <data name="PressButton" xml:space="preserve">
     <value>Drücken Sie eine Taste auf dem Controller.</value>
   </data>
@@ -956,5 +959,11 @@
   </data>
   <data name="HelpForward" xml:space="preserve">
     <value>Nächste Seite</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>Allgemein</value>
+  </data>
+  <data name="Input" xml:space="preserve">
+    <value>Eingabe</value>
   </data>
 </root>

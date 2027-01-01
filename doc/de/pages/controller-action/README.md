@@ -25,7 +25,7 @@ Eine Tastenaktion setzt die Kanalausgabe, wenn die Taste gedrückt oder losgelas
 | Stoppen | Stoppt den Kanal und löscht den Zustand aller Achsen, die ihn ansteuern. |
 | Beschleuniger | Jeder Tastendruck erhöht die Ausgabe um den Beschleunigungsschritt des Geräts, bis zum Grenzwert. |
 | Sequenz | Startet oder stoppt die ausgewählte Sequenz auf dem Kanal. |
-| Makro | Startet ein Gerätemakro. |
+| Makro | Führt das ausgewählte Gerätemakro aus. Ein einmaliges Makro wird bei jedem Tastendruck ausgeführt. Ein Umschalt-Makro wird durch einen Tastendruck eingeschaltet und durch den nächsten ausgeschaltet; es wird auch ausgeschaltet, wenn die Wiedergabe endet. |
 
 ## Achsentypen
 
@@ -36,12 +36,15 @@ Eine Achsenaktion ordnet die Position eines Sticks oder Triggers der Ausgabe zu.
 | Normal | Die Ausgabe folgt der Position der Achse. |
 | Zug | Beim Beschleunigen folgt die Ausgabe der Achse, nimmt beim Zurückbewegen aber nicht ab. Das Abbremsen erfolgt schrittweise; die Ausgabe bleibt auf null, bis die Achse in die Mittelstellung zurückkehrt. |
 | Beschleuniger | Hältst du die Achse an ihrem Endpunkt, ändert sich die Ausgabe jeweils um den Beschleunigungsschritt des Geräts. Beim Loslassen behält die Ausgabe ihren Wert. |
+| Sequenz | Startet die ausgewählte Sequenz, wenn die Achse nach Anwendung von Totzone und Aktivzone die Hälfte ihres Bereichs erreicht, und stoppt sie, wenn die Achse wieder unter diesen Punkt fällt. Die Achse steuert die Ausgabe nicht direkt. |
+| Makro | Führt das ausgewählte Gerätemakro aus, wenn die Achse nach Anwendung von Totzone und Aktivzone die Hälfte ihres Bereichs erreicht. Ein einmaliges Makro wird jedes Mal ausgeführt, wenn dieser Punkt erreicht wird. Ein Umschalt-Makro bleibt eingeschaltet, solange die Achse über diesem Punkt liegt, und wird ausgeschaltet, wenn sie wieder darunter fällt. |
 
 Weitere Optionen:
 
 - **Joy-Totzone**: Der mittlere Achsenbereich, der ignoriert wird.
 - **Joy-Aktivzone**: Der verwendete Achsenbereich. Am Ende dieses Bereichs wird die volle Ausgabe erreicht.
 - **Joy-Charakteristik**: Die Reaktionskurve der Achse. Linear bedeutet eine proportionale Reaktion. Exponentiell ermöglicht eine feinere Steuerung nahe der Mitte; logarithmisch bewirkt eine stärkere Reaktion nahe der Mitte.
+- **Umkehren**: Bei den Typen Sequenz und Makro legt es die Richtung fest. Füge zwei Aktionen auf derselben Achse hinzu, eine davon umgekehrt, um beim Drehen nach links und nach rechts eine unterschiedliche Sequenz auszuführen. Verwende dafür einen anderen Kanal als den Lenkkanal, da das Stoppen einer Sequenz die Kanalausgabe auf null setzt. Joy-Typ und Joy-Charakteristik gelten dafür nicht.
 
 ## Kanaltypen
 

@@ -1,10 +1,8 @@
 ﻿using Microsoft.Maui.Controls;
-using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Graphics;
 
 namespace BrickController2.UI.Controls
 {
-    [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class FloatingActionButton : ImageButton
     {
         public FloatingActionButton()

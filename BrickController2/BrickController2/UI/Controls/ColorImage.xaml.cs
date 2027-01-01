@@ -1,10 +1,8 @@
 ﻿using Microsoft.Maui.Controls;
-using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Graphics;
 
 namespace BrickController2.UI.Controls
 {
-    [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class ColorImage : Image
     {
         public static readonly BindableProperty IconProperty = BindableProperty.Create(nameof(Icon), typeof(string), typeof(ColorImage), null, BindingMode.OneWay, null, IconChanged);

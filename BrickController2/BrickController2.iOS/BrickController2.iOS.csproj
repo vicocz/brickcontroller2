@@ -2,18 +2,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net10.0-ios</TargetFrameworks>
+    <TargetFrameworks>net11.0-ios</TargetFrameworks>
     <RuntimeIdentifier>ios-arm64</RuntimeIdentifier>
     <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
     <ApplicationId>com.scn.BrickController2</ApplicationId>
     <RootNamespace>BrickController2.iOS</RootNamespace>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <!-- Workaround: Prevents AOT crashes with complex generics/reflection -->
-    <UseInterpreter>true</UseInterpreter>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,7 +23,6 @@
 		<PackageReference Include="Autofac" />
 		<PackageReference Include="Autofac.Extensions.DependencyInjection" />
 		<PackageReference Include="Microsoft.Maui.Controls" />
-		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" />
 		<PackageReference Include="Microsoft.Maui.Essentials" />
 		<ProjectReference Include="..\BrickController2\BrickController2.csproj" />
 	</ItemGroup>

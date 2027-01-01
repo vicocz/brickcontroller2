@@ -29,6 +29,7 @@ namespace BrickController2.iOS
             builder
                 .UseMauiApp<App>()
                 .ConfigureSymbolFonts()
+                .ConfigureLogging()
                 .ConfigureMauiHandlers(handlers =>
                 {
                     handlers.AddHandler<ExtendedSlider, ExtendedSliderHandler>();

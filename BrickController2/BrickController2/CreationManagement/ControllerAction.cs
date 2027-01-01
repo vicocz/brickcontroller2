@@ -149,6 +149,13 @@ namespace BrickController2.CreationManagement
         [JsonIgnore]
         internal bool UsesSequence => ButtonType == ControllerButtonType.Sequence || AxisType == ControllerAxisType.Sequence;
 
+        [Ignore]
+        [JsonIgnore]
+        internal bool UsesMacro => ButtonType == ControllerButtonType.Macro || AxisType == ControllerAxisType.Macro;
+
+        [Ignore]
+        [JsonIgnore]
+        internal string ControllerId => ControllerEvent?.ControllerId ?? string.Empty;
 
         public override string ToString()
         {
@@ -157,7 +164,7 @@ namespace BrickController2.CreationManagement
                 : DeviceId;
         }
 
-        public bool IsValidMacro(MacroDescriptor macro) => ButtonType == ControllerButtonType.Macro
+        public bool IsValidMacro(MacroDescriptor macro) => UsesMacro
             && macro.IsMatch(MacroId, MacroScope, MacroChoice, HasChannel ? Channel : null);
 
         /// <summary>

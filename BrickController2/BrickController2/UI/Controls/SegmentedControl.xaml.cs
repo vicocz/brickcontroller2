@@ -4,13 +4,11 @@ using System.Linq;
 using System.Windows.Input;
 using Microsoft.Maui;
 using Microsoft.Maui.Controls;
-using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Graphics;
 using BrickController2.UI.Commands;
 
 namespace BrickController2.UI.Controls
 {
-	[XamlCompilation(XamlCompilationOptions.Compile)]
 	public partial class SegmentedControl : ContentView
 	{
         private readonly IList<Label> _labels = new List<Label>();

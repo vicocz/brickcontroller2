@@ -6,16 +6,16 @@ game controllers or on-screen controls.
 
 ## Solution layout (`BrickController2.slnx`)
 
-- `BrickController2/BrickController2` – shared MAUI library (`net10.0`): all business logic, UI (XAML + view models), DI modules.
+- `BrickController2/BrickController2` – shared MAUI library (`net11.0`): all business logic, UI (XAML + view models), DI modules.
 - `BrickController2/BrickController2.Android`, `.iOS`, `.WinUI` – platform heads; implement platform services (Bluetooth LE, input devices, etc.).
 - `BrickController2/BrickController2.Tools` – helper tooling shared with tests.
-- `BrickController2/BrickController2.Tests` – unit tests (`net10.0`).
+- `BrickController2/BrickController2.Tests` – unit tests (`net11.0`).
 - `doc/{lang}/{devices|pages}/{topic}/README.md` – in-app help documents, embedded into the shared project (see `doc/README.md`, template in `doc/_template`).
 - Package versions are managed centrally (no `Version` attribute on `PackageReference`).
 
 ## Key technologies
 
-- .NET 10, .NET MAUI (compiled XAML bindings enabled – always set `x:DataType`).
+- .NET 11, .NET MAUI (compiled XAML bindings enabled – always set `x:DataType`).
 - Autofac for DI (modules under `*/DI/*Module.cs`), `Microsoft.Extensions.Logging`.
 - SQLite (`sqlite-net-pcl`, `SQLiteNetExtensions`) for persistence, Newtonsoft.Json for serialization.
 - Markdig for rendering help markdown, ZXing.Net.Maui for QR sharing.

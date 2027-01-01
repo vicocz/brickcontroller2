@@ -9,11 +9,9 @@ using BrickController2.UI.ViewModels;
 using Microsoft.Maui;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
-using Microsoft.Maui.Controls.Xaml;
 using System;
 using System.Linq;
 
-[assembly: XamlCompilation(XamlCompilationOptions.Skip)]
 namespace BrickController2
 {
 	public partial class App : Application

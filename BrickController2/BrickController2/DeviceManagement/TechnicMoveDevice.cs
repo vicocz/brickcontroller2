@@ -29,9 +29,10 @@ namespace BrickController2.DeviceManagement
 
         private readonly OutputValuesGroup<Half> _outputValues = new(9);
         private readonly OutputValuesGroup<Half> _playVmValues = new(2);
+        private readonly StepperOutputs _stepperOutputs = new(3); // stepper channels A, B, C
 
         private bool _applyPlayVmMode;
-        private int _calibratedZeroAngle; // zero ABS angle for steering C channel in non PLAYVM mode
+        private readonly int[] _calibratedZeroAngles = new int[3]; // zero ABS angles for steering ABC channels in non PLAYVM mode
         private TaskCompletionSource<bool>? _playVmCalibrationTcs;
 
         public TechnicMoveDevice(string name,
@@ -51,18 +52,22 @@ namespace BrickController2.DeviceManagement
         public bool EnablePlayVmMode => GetSettingValue(EnablePlayVmSettingName, true);
 
         public override bool CanAutoCalibrateOutput(int channel) => false;
-        public override bool CanResetOutput(int channel) => EnablePlayVmMode && channel == CHANNEL_C;
+        public override bool CanResetOutput(int channel) => channel == CHANNEL_C; // only C channel supports reset
 
-        public override bool CanChangeMaxServoAngle(int channel) => false;
+        public override bool CanChangeMaxServoAngle(int channel)
+            => !EnablePlayVmMode && channel == CHANNEL_C;  // standard mode - C channel only
 
         public override bool IsOutputTypeSupported(int channel, ChannelOutputType outputType)
             => outputType switch
             {
                 // motor if not PLAYVM for all channels, if PLAYVM only for other channels than C channel
                 ChannelOutputType.NormalMotor => !EnablePlayVmMode || channel != CHANNEL_C,
-                // servo only for PLAYVM and C channel
-                ChannelOutputType.ServoMotor => EnablePlayVmMode && channel == CHANNEL_C,
-                // other types (such as stepper) are not supported at all
+                // servo for C channel only
+                ChannelOutputType.ServoMotor => channel == CHANNEL_C,
+                // stepper for standard mode but A,B,C channels only
+                ChannelOutputType.StepperMotor => !EnablePlayVmMode && channel <= CHANNEL_C,
+
+                // other types are not supported at all
                 _ => false,
             };
 
@@ -77,7 +82,8 @@ namespace BrickController2.DeviceManagement
 
         public override void SetOutput(int channel, float value)
         {
-            var rawValue = (Half)(100 * CutOutputValue(value));
+            var validatedValue = CutOutputValue(value);
+            var rawValue = (Half)(100 * validatedValue);
 
             _ = channel switch
             {
@@ -85,19 +91,35 @@ namespace BrickController2.DeviceManagement
                 CHANNEL_VM => _playVmValues.SetOutput(PLAYVM_CHANNEL_DRIVE, rawValue),
                 // store C channel value for PLAYVM
                 CHANNEL_C when _applyPlayVmMode => _playVmValues.SetOutput(PLAYVM_CHANNEL_STEER, rawValue),
+                // stepper channels are tracked independently of the output batch
+                >= CHANNEL_A and <= CHANNEL_C when GetOutputType(channel) == ChannelOutputType.StepperMotor => SetStepperOutput(channel, rawValue),
                 // Light channels 1 - 6 require absolute value
                 >= CHANNEL_1 and <= CHANNEL_6 => _outputValues.SetOutput(channel, Half.Abs(rawValue)),
-                // rest of ports: such as A, B or C when not in PLAYVM mode - use value as is
+                // rest of ports: such as A, B or C when not in PLAYVM mode (incl. stepper) - use value as is
                 _ => _outputValues.SetOutput(CheckChannel(channel), rawValue)
             };
+        }
+
+        private bool SetStepperOutput(int channel, Half value)
+        {
+            _stepperOutputs.SetInput(channel, value);
+            return true;
         }
 
         public override async Task ResetOutputAsync(int channel, float value, CancellationToken token)
         {
             CheckChannel(channel);
 
+            var baseAngle = Convert.ToInt32(value * 180);
             await SetupChannelForPortInformationAsync(channel, token);
-            await ResetServoAsync(channel, Convert.ToInt32(value * 180), token);
+            await ResetServoAsync(channel, baseAngle, token);
+
+            if (!_applyPlayVmMode && GetOutputType(channel) == ChannelOutputType.StepperMotor)
+            {
+                // reset position becomes the new stepper origin
+                _calibratedZeroAngles[channel] += baseAngle;
+                _stepperOutputs.Reset(channel);
+            }
         }
 
         protected override byte GetPortId(int channelIndex) => channelIndex switch
@@ -130,7 +152,7 @@ namespace BrickController2.DeviceManagement
             {
                 // reset hub LED
                 var ledCmd = BuildPortOutput_DirectMode(PORT_HUB_LED, HUB_LED_MODE_COLOR, HUB_LED_COLOR_WHITE);
-                await WriteAsync(ledCmd, token: token);
+                await WriteNoResponseAsync(ledCmd, token: token);
                 await DelayAsync(token);
             }
         }
@@ -168,6 +190,18 @@ namespace BrickController2.DeviceManagement
                         await SetupChannelForPortInformationAsync(channel, token);
                         await ResetServoAsync(channel, channelConfig.ServoBaseAngle, token);
                     }
+                    else if (channelConfig.OutputType == ChannelOutputType.StepperMotor)
+                    {
+                        // configure angle reporting as for servo
+                        if (!await SetupChannelForPortInformationAsync(channel, token) ||
+                            !ChannelRelativePositions.Get(channel).IsUpdated)
+                        {
+                            return false;
+                        }
+                        // stepper origin is the current position, so zero steps hold the motor in place
+                        _calibratedZeroAngles[channel] = ChannelRelativePositions.Get(channel).Current;
+                        _stepperOutputs.Reset(channel);
+                    }
                 }
 
                 return result;
@@ -193,48 +227,66 @@ namespace BrickController2.DeviceManagement
                 // otherwise all channels to be initialized
                 _outputValues.Initialize();
             }
-            _calibratedZeroAngle = default;
+        }
+
+        protected override void InitializeChannelInfo()
+        {
+            base.InitializeChannelInfo();
+            _calibratedZeroAngles.AsSpan().Clear();
+            _stepperOutputs.ResetAll();
         }
 
         protected override async Task<bool> SendOutputValuesAsync(CancellationToken token)
         {
             try
             {
-                // conditionally send PLAYVM command if PLAYVM mode is active
-                var result = await SendPlayVmOutputValueAsync(token);
-
-                // process changes for other channels as it's a light or a classic drive
-                if (result)
+                // PLAYVM and stepper are mutually exclusive as stepper requires PLAYVM mode to be disabled
+                bool stepperOk = true;
+                bool stepperSent = false;
+                if (_applyPlayVmMode)
                 {
-                    if (!_outputValues.TryGetChanges(out var changes))
+                    if (!await SendPlayVmOutputValueAsync(token))
                     {
                         return false;
                     }
-
-                    foreach (KeyValuePair<int, Half> change in changes)
-                    {
-                        var value = ToByte(change.Value);
-
-                        result = change.Key switch
-                        {
-                            // Light channels 1 - 6 require absolute value
-                            >= CHANNEL_1 and <= CHANNEL_6 => await SendPortOutput_6LedAsync(ledIndex: change.Key - CHANNEL_1, value, token),
-                            // all channels command - use original value
-                            int.MaxValue => await SendAllOutputValuesAsync(change.Value, token),
-                            // classic output command for A, B, C channels
-                            _ => await SendPortOutput_ValueAsync(change.Key, value, token),
-                        };
-
-                        if (!result)
-                        {
-                            return false;
-                        }
-                    }
-
-                    _outputValues.Commit();
+                }
+                else
+                {
+                    (stepperOk, stepperSent) = await SendStepperOutputsAsync(token);
                 }
 
-                return result;
+                // process changes for other channels as it's a light or a classic drive
+                if (!_outputValues.TryGetChanges(out var changes))
+                {
+                    return stepperOk && stepperSent;
+                }
+
+                foreach (KeyValuePair<int, Half> change in changes)
+                {
+                    var value = ToByte(change.Value);
+                    var channelOutputType = GetOutputType(change.Key);
+
+                    var result = change.Key switch
+                    {
+                        // Light channels 1 - 6 require absolute value
+                        >= CHANNEL_1 and <= CHANNEL_6 => await SendPortOutput_6LedAsync(ledIndex: change.Key - CHANNEL_1, value, token),
+                        // all channels command - use original value
+                        int.MaxValue => await SendAllOutputValuesAsync(change.Value, token),
+                        CHANNEL_C when channelOutputType == ChannelOutputType.ServoMotor => await SendPortOutput_ServoAsync(change.Key, change.Value, token),
+                        // stepper channels are handled separately
+                        <= CHANNEL_C when channelOutputType == ChannelOutputType.StepperMotor => true,
+                        _ => await SendPortOutput_ValueAsync(change.Key, value, token),
+                    };
+
+                    if (!result)
+                    {
+                        return false;
+                    }
+                }
+
+                // stepper channels are independent of the batch, so commit regardless of their result
+                _outputValues.Commit();
+                return stepperOk;
             }
             catch
             {
@@ -289,11 +341,15 @@ namespace BrickController2.DeviceManagement
                 ChannelRelativePositions.ConsumeUpdate(channel); // clear existing value
                 var inputFormatForRelAngle = BuildPortInputFormatSetup(portId, PORT_MODE_2);
                 await WriteAsync(inputFormatForRelAngle, token);
+                await Task.Delay(50, token);
+
+                // explicitly request current POS value to guarantee an initial notification
+                await WriteAsync([0x05, 0x00, MESSAGE_TYPE_PORT_INFORMATION_REQUEST, portId, 0x00], token);
                 await AwaitPositionChangeAsync(() => ChannelRelativePositions.Get(channel),
                     TimeSpan.FromMilliseconds(250), token);
 
                 // need to recalculate zero angle to support ABS POS commands
-                _calibratedZeroAngle = CalculateCalibratedTarget(channel);
+                _calibratedZeroAngles[channel] = CalculateCalibratedTarget(channel);
 
                 return true;
 
@@ -362,7 +418,8 @@ namespace BrickController2.DeviceManagement
                 {
                     // use simple Goto ABS position
                     var portId = GetPortId(channel);
-                    var servoCmd = BuildPortOutput_GotoAbsPosition(portId, _calibratedZeroAngle + baseAngle, servoSpeed: 0x28);
+                    var angle = _calibratedZeroAngles[channel] + baseAngle;
+                    var servoCmd = BuildPortOutput_GotoAbsPosition(portId, angle, servoSpeed: 0x28);
                     await WriteAsync(servoCmd, token: token);
 
                     // Wait for position to stabilize before allowing the output loop to start
@@ -382,7 +439,7 @@ namespace BrickController2.DeviceManagement
         {
             try
             {
-                if (_applyPlayVmMode && _playVmValues.TryGetValues(out var values))
+                if (_playVmValues.TryGetValues(out var values))
                 {
                     var maxServoAngle = GetMaxServoAngle(CHANNEL_C);
                     var speed = ToByte(values[PLAYVM_CHANNEL_DRIVE]);
@@ -421,6 +478,60 @@ namespace BrickController2.DeviceManagement
             return WriteAsync(cmd, token);
         }
 
+        private ValueTask<bool> SendPortOutput_ServoAsync(int channel, Half value, CancellationToken token)
+        {
+            var portId = GetPortId(channel);
+            // in non PLAYVM mode, need to apply calibrated base angle as offset to reach correct position
+            var servoAngle = (int)value * GetMaxServoAngle(channel) / 100;
+            var absPosition = _calibratedZeroAngles[channel] + ChannelConfigs.Get(channel).ServoBaseAngle + servoAngle;
+            var cmd = BuildPortOutput_GotoAbsPosition(portId, absPosition, servoSpeed: 50);
+            return WriteAsync(cmd, token);
+        }
+
+        private async ValueTask<(bool Success, bool Sent)> SendStepperOutputsAsync(CancellationToken token)
+        {
+            bool success = true;
+            bool sent = false;
+
+            for (int channel = CHANNEL_A; channel <= CHANNEL_C; channel++)
+            {
+                if (GetOutputType(channel) != ChannelOutputType.StepperMotor)
+                {
+                    continue;
+                }
+
+                if (!_stepperOutputs.TryGetPendingSteps(channel, out var steps))
+                {
+                    continue;
+                }
+
+                // absolute target keeps retries idempotent
+                if (await SendPortOutput_StepperAsync(channel, steps, token))
+                {
+                    _stepperOutputs.Commit(channel, steps);
+                    sent = true;
+                }
+                else
+                {
+                    success = false;
+                }
+            }
+
+            return (success, sent);
+        }
+
+        private async ValueTask<bool> SendPortOutput_StepperAsync(int channel, int steps, CancellationToken token)
+        {
+            var targetPosition = _calibratedZeroAngles[channel]
+                + steps * ChannelConfigs.Get(channel).StepperAngle;
+
+            var portId = GetPortId(channel);
+            var servoSpeed = channel == CHANNEL_C ? (byte)50 : (byte)30;
+            var cmd = BuildPortOutput_GotoAbsPosition(portId, targetPosition, servoSpeed);
+
+            return await WriteAsync(cmd, token);
+        }
+
         private async ValueTask<bool> SendAllOutputValuesAsync(Half value, CancellationToken token)
         {
             var rawValue = ToByte(value);
@@ -431,10 +542,13 @@ namespace BrickController2.DeviceManagement
             foreach (var channel in new[] { CHANNEL_A, CHANNEL_B, CHANNEL_C })
             {
                 var outputType = GetOutputType(channel);
-                result = result && outputType switch
+                result = result && await (outputType switch
                 {
-                    _ => await SendPortOutput_ValueAsync(channel, rawValue, token),
-                };
+                    ChannelOutputType.ServoMotor => SendPortOutput_ServoAsync(channel, value, token),
+                    ChannelOutputType.StepperMotor => ValueTask.FromResult(true), // handled separately
+                    _ => SendPortOutput_ValueAsync(channel, rawValue, token),
+                });
+
             }
 
             return result;

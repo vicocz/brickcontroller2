@@ -1,11 +1,9 @@
 ﻿using System.Windows.Input;
-using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Controls;
 using BrickController2.DeviceManagement;
 
 namespace BrickController2.UI.Controls
 {
-    [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class ChannelSelectorRadioButton : ContentView
     {
         public ChannelSelectorRadioButton()

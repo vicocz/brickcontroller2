@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Microsoft.Maui;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
-using Microsoft.Maui.Controls.Xaml;
 using BrickController2.PlatformServices.InputDevice;
 using BrickController2.PlatformServices.InputDeviceService;
 using BrickController2.UI.Services.Dialog;
@@ -14,7 +13,6 @@ using static BrickController2.PlatformServices.InputDevice.InputDevices;
 
 namespace BrickController2.UI.Controls
 {
-    [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class Dialogs : ContentView, IDialogServer
     {
         public IInputDeviceEventService? InputDeviceEventService { get; set; }

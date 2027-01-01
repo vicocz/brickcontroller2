@@ -2,7 +2,6 @@
 using BrickController2.DeviceManagement.Macros;
 using BrickController2.PlatformServices.BluetoothLE;
 using BrickController2.Settings;
-using Microsoft.Maui.Controls.PlatformConfiguration;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -104,7 +103,7 @@ internal class PfxBrickDevice : BluetoothMacroBasedDevice
             id: m.Key,
             nameKey: m.Value.NameKey,
             scope: MacroScope.Channel,
-            kind: MacroKind.OneShot,
+            kind: MacroKind.Toggle,
             channels: LightMacroChannels,
             choices: [.. LightEffectBrightnessLevels.Select(MacroChoice.Create)])),
     ];
@@ -210,7 +209,7 @@ internal class PfxBrickDevice : BluetoothMacroBasedDevice
                 ? (byte)Math.Clamp(Math.Round(brightnessPercent * 255 / 100), 0, 255)
                 : (byte)255;
 
-            return ExecuteLightEffectAsync(lightChannel, lightEffect, brightness, token);
+            return ExecuteLightEffectAsync(lightChannel, lightEffect, brightness, invocation.IsActive, token);
         }
         else if (invocation.DescriptorId is IncreaseBrightnessMacroId or DecreaseBrightnessMacroId)
         {
@@ -241,8 +240,14 @@ internal class PfxBrickDevice : BluetoothMacroBasedDevice
         return false;
     }
 
-    private Task<bool> ExecuteLightEffectAsync(int lightChannel, LightEffect lightEffect, byte brightness, CancellationToken token)
+    private Task<bool> ExecuteLightEffectAsync(int lightChannel, LightEffect lightEffect, byte brightness, bool? isActive, CancellationToken token)
     {
+        var transition = isActive switch
+        {
+            true => PfxProtocol.EVT_LIGHTFX_TRANSITION_ON,
+            false => PfxProtocol.EVT_LIGHTFX_TRANSITION_OFF,
+            null => PfxProtocol.EVT_LIGHTFX_TRANSITION_TOGGLE,
+        };
         // effects run at the light's current brightness, so apply requested brightness first;
         // both writes are one queued operation so they are cancelled/drained together
         return EnqueueMacroCommandsAsync(
@@ -250,7 +255,7 @@ internal class PfxBrickDevice : BluetoothMacroBasedDevice
             PfxProtocol.SetBrightness(lightChannel, brightness),
             PfxProtocol.SetLightEffect(lightChannel,
                 lightEffect.LightFxId,
-                PfxProtocol.EVT_LIGHTFX_TRANSITION_TOGGLE,
+                transition,
                 lightEffect.Param1,
                 lightEffect.Param2,
                 lightEffect.Param3),

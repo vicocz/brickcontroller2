@@ -17,9 +17,13 @@ namespace BrickController2.UI.ViewModels
         public SettingsPageViewModel(
             INavigationService navigationService,
             ITranslationService translationService,
-            IEnumerable<ISettingsItem> settingsItems) :
+            IEnumerable<ISettingsItem> settingsItems,
+            IEnumerable<ISettingsGroupSummary>? groupSummaries = null) :
             base(navigationService, translationService)
         {
+            // at most one summary per group (the first registered one wins); none is fine
+            GroupSummaries = (groupSummaries ?? []).GroupBy(s => s.GroupId).Select(g => g.First()).ToList();
+
             // OrderBy is stable: rows with equal Order keep their registration order
             SettingsItems = settingsItems.OrderBy(i => i.Order).ToList();
 
@@ -29,7 +33,8 @@ namespace BrickController2.UI.ViewModels
                 .Select(g => new SettingsItemGroupViewModel(
                     g.Key,
                     g.Select(i => SettingsItemViewModel.Create(i, translationService)).ToList(),
-                    translationService))
+                    translationService,
+                    GroupSummaries.FirstOrDefault(s => s.GroupId == g.Key)))
                 .ToList();
         }
 
@@ -37,6 +42,11 @@ namespace BrickController2.UI.ViewModels
         /// All rows of the settings page in display order (ascending <see cref="ISettingsItem.Order"/>).
         /// </summary>
         public IReadOnlyList<ISettingsItem> SettingsItems { get; }
+
+        /// <summary>
+        /// The summary providers of the groups (one per group id at most).
+        /// </summary>
+        public IReadOnlyList<ISettingsGroupSummary> GroupSummaries { get; }
 
         /// <summary>
         /// The rows grouped by <see cref="ISettingsItem.GroupId"/>, as shown on the page (header per group).
@@ -50,6 +60,10 @@ namespace BrickController2.UI.ViewModels
             {
                 item.Attach();
             }
+            foreach (var summary in GroupSummaries)
+            {
+                summary.Attach();
+            }
         }
 
         public override void OnDisappearing()
@@ -57,6 +71,10 @@ namespace BrickController2.UI.ViewModels
             foreach (var item in SettingsItems)
             {
                 item.Detach();
+            }
+            foreach (var summary in GroupSummaries)
+            {
+                summary.Detach();
             }
             base.OnDisappearing();
         }

@@ -14,13 +14,24 @@ namespace BrickController2.Tests.UI.ViewModels;
 public class SettingsPageViewModelTests
 {
     private static SettingsPageViewModel CreateViewModel(params ISettingsItem[] items)
+        => CreateViewModel(items, []);
+
+    private static SettingsPageViewModel CreateViewModel(ISettingsItem[] items, ISettingsGroupSummary[] summaries)
     {
         var translationService = new Mock<ITranslationService>();
         translationService.Setup(t => t.Translate(It.IsAny<string>())).Returns<string>(key => $"T:{key}");
-        return new(Mock.Of<INavigationService>(), translationService.Object, items);
+        return new(Mock.Of<INavigationService>(), translationService.Object, items, summaries);
     }
 
-    private static Mock<ISettingsItem> Item(string title, int? order = null, string? groupId = null, bool isVisible = true)
+    private static Mock<ISettingsGroupSummary> Summary(string groupId, string text)
+    {
+        var summary = new Mock<ISettingsGroupSummary>();
+        summary.SetupGet(s => s.GroupId).Returns(groupId);
+        summary.SetupGet(s => s.Summary).Returns(text);
+        return summary;
+    }
+
+    private static Mock<ISettingsItem> Item(string title, int? order = null, string? groupId = null, bool isVisible = true, bool isAdvanced = false)
     {
         var item = new Mock<ISettingsItem>();
         item.SetupGet(i => i.TitleKey).Returns(title);
@@ -28,6 +39,7 @@ public class SettingsPageViewModelTests
         item.SetupGet(i => i.Order).Returns(order ?? 100);
         item.SetupGet(i => i.GroupId).Returns(groupId ?? SettingsGroupIds.General);
         item.SetupGet(i => i.IsVisible).Returns(isVisible);
+        item.SetupGet(i => i.IsAdvanced).Returns(isAdvanced);
         return item;
     }
 
@@ -138,5 +150,230 @@ public class SettingsPageViewModelTests
         item.Raise(i => i.PropertyChanged += null, item.Object, new System.ComponentModel.PropertyChangedEventArgs(nameof(ISettingsItem.IsVisible)));
 
         monitor.Should().RaisePropertyChangeFor(g => g.IsVisible);
+    }
+
+    [Fact]
+    public void SettingsGroups_StartCollapsed_IncludingGeneral()
+    {
+        var viewModel = CreateViewModel(Item("Theme", 0).Object, Item("Orientation", 20, SettingsGroupIds.Input).Object);
+
+        viewModel.SettingsGroups.Should().HaveCount(2).And.OnlyContain(g => !g.IsExpanded && g.ChevronText == SettingsItemGroupViewModel.CollapsedChevron);
+    }
+
+    [Fact]
+    public void ToggleExpandedCommand_FlipsTheStateAndRaisesChevronChanges()
+    {
+        var group = CreateViewModel(Item("Theme", 0).Object).SettingsGroups.Single();
+        using var monitor = group.Monitor();
+
+        group.ToggleExpandedCommand.Execute(null);
+
+        group.IsExpanded.Should().BeTrue();
+        group.ChevronText.Should().Be(SettingsItemGroupViewModel.ExpandedChevron);
+        monitor.Should().RaisePropertyChangeFor(g => g.IsExpanded);
+        monitor.Should().RaisePropertyChangeFor(g => g.ChevronText);
+
+        group.ToggleExpandedCommand.Execute(null);
+
+        group.IsExpanded.Should().BeFalse();
+        group.ChevronText.Should().Be(SettingsItemGroupViewModel.CollapsedChevron);
+    }
+
+    [Fact]
+    public void ToggleCommands_NeverRaiseCanExecuteChanged_AndStayExecutable()
+    {
+        var group = CreateViewModel(Item("Theme", 0).Object, Item("Trace", 5, isAdvanced: true).Object).SettingsGroups.Single();
+
+        foreach (var command in new[] { group.ToggleExpandedCommand, group.ToggleAdvancedCommand })
+        {
+            var canExecuteChangedCount = 0;
+            var disabledWhileRunning = false;
+            command.CanExecuteChanged += (_, _) => canExecuteChangedCount++;
+            // the state changes while the command runs: the command must still be executable at that moment
+            group.PropertyChanged += (_, _) => disabledWhileRunning |= !command.CanExecute(null);
+
+            command.CanExecute(null).Should().BeTrue();
+            command.Execute(null);
+            command.Execute(null);
+
+            canExecuteChangedCount.Should().Be(0);
+            disabledWhileRunning.Should().BeFalse();
+            command.CanExecute(null).Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public void SettingsGroups_AreCollapsedAgain_ForEveryNewPageInstance()
+    {
+        var item = Item("Theme", 0).Object;
+        var first = CreateViewModel(item).SettingsGroups.Single();
+        first.IsExpanded = true;
+
+        // the expand state is not persisted: a new page (view model) builds new, collapsed groups
+        CreateViewModel(item).SettingsGroups.Single().IsExpanded.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Summary_IsEmptyWithoutProvider()
+    {
+        var group = CreateViewModel(Item("Theme", 0).Object).SettingsGroups.Single();
+
+        group.Summary.Should().BeEmpty();
+        group.HasSummary.Should().BeFalse();
+        group.ShowSummary.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Summary_ComesFromTheProviderOfTheSameGroup_AndIsShownOnlyWhileCollapsed()
+    {
+        var viewModel = CreateViewModel(
+            [Item("Theme", 0).Object, Item("Orientation", 20, SettingsGroupIds.Input).Object],
+            [Summary(SettingsGroupIds.General, "Light").Object]);
+        var general = viewModel.SettingsGroups.Single(g => g.Id == SettingsGroupIds.General);
+        var input = viewModel.SettingsGroups.Single(g => g.Id == SettingsGroupIds.Input);
+
+        general.Summary.Should().Be("Light");
+        general.HasSummary.Should().BeTrue();
+        general.ShowSummary.Should().BeTrue();
+        input.ShowSummary.Should().BeFalse();
+
+        general.IsExpanded = true;
+        general.ShowSummary.Should().BeFalse();
+        general.Summary.Should().Be("Light");
+    }
+
+    [Fact]
+    public void Summary_FollowsTheProvider_AndEmptyTextHidesTheLine()
+    {
+        var summary = Summary(SettingsGroupIds.General, "Light");
+        var group = CreateViewModel([Item("Theme", 0).Object], [summary.Object]).SettingsGroups.Single();
+        using var monitor = group.Monitor();
+
+        summary.SetupGet(s => s.Summary).Returns(string.Empty);
+        summary.Raise(s => s.PropertyChanged += null, summary.Object, new System.ComponentModel.PropertyChangedEventArgs(nameof(ISettingsGroupSummary.Summary)));
+
+        group.Summary.Should().BeEmpty();
+        group.ShowSummary.Should().BeFalse();
+        monitor.Should().RaisePropertyChangeFor(g => g.Summary);
+        monitor.Should().RaisePropertyChangeFor(g => g.ShowSummary);
+    }
+
+    [Fact]
+    public void OnAppearingAndDisappearing_AttachAndDetachTheSummaries()
+    {
+        var summary = Summary(SettingsGroupIds.General, "Light");
+        var viewModel = CreateViewModel([Item("Theme", 0).Object], [summary.Object]);
+
+        viewModel.OnAppearing();
+        summary.Verify(s => s.Attach(), Times.Once);
+        viewModel.OnDisappearing();
+        summary.Verify(s => s.Detach(), Times.Once);
+    }
+
+    [Fact]
+    public void AdvancedRows_AreSplitOutOfItems_AndKeepTheirOrder()
+    {
+        var group = CreateViewModel(
+            Item("Theme", 0).Object,
+            Item("Trace", 5, isAdvanced: true).Object,
+            Item("Language", 10).Object,
+            Item("Raw", 15, isAdvanced: true).Object).SettingsGroups.Single();
+
+        group.Items.Select(i => i.Item.TitleKey).Should().Equal("Theme", "Language");
+        group.AdvancedItems.Select(i => i.Item.TitleKey).Should().Equal("Trace", "Raw");
+        group.HasAdvancedItems.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AdvancedArea_StartsCollapsed_AndToggles()
+    {
+        var group = CreateViewModel(Item("Theme", 0).Object, Item("Trace", 5, isAdvanced: true).Object).SettingsGroups.Single();
+        using var monitor = group.Monitor();
+
+        group.IsAdvancedExpanded.Should().BeFalse();
+        group.AdvancedTitle.Should().Be($"T:Advanced {SettingsItemGroupViewModel.CollapsedChevron}");
+
+        group.ToggleAdvancedCommand.Execute(null);
+
+        group.IsAdvancedExpanded.Should().BeTrue();
+        group.AdvancedTitle.Should().Be($"T:Advanced {SettingsItemGroupViewModel.ExpandedChevron}");
+        monitor.Should().RaisePropertyChangeFor(g => g.IsAdvancedExpanded);
+        monitor.Should().RaisePropertyChangeFor(g => g.AdvancedTitle);
+        monitor.Should().RaisePropertyChangeFor(g => g.AdvancedHint);
+        // the advanced area has its own state, the group stays collapsed
+        group.IsExpanded.Should().BeFalse();
+    }
+
+    [Fact]
+    public void HasAdvancedItems_IsFalseWithoutAdvancedRows_OrWhenAllAreHidden()
+    {
+        CreateViewModel(Item("Theme", 0).Object).SettingsGroups.Single().HasAdvancedItems.Should().BeFalse();
+
+        var hidden = Item("Trace", 5, isAdvanced: true, isVisible: false);
+        var group = CreateViewModel(Item("Theme", 0).Object, hidden.Object).SettingsGroups.Single();
+        group.HasAdvancedItems.Should().BeFalse();
+
+        // the row becomes visible (e.g. its master toggle was switched on)
+        hidden.SetupGet(i => i.IsVisible).Returns(true);
+        using var monitor = group.Monitor();
+        hidden.Raise(i => i.PropertyChanged += null, hidden.Object, new System.ComponentModel.PropertyChangedEventArgs(nameof(ISettingsItem.IsVisible)));
+
+        group.HasAdvancedItems.Should().BeTrue();
+        monitor.Should().RaisePropertyChangeFor(g => g.HasAdvancedItems);
+    }
+
+    [Fact]
+    public void SettingsGroup_IsVisible_AlsoForAGroupWithOnlyVisibleAdvancedRows()
+    {
+        var group = CreateViewModel(
+            Item("Theme", 0, isVisible: false).Object,
+            Item("Trace", 5, isAdvanced: true).Object).SettingsGroups.Single();
+
+        group.IsVisible.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Summary_IsReReadWhenTheGroupIsCollapsedAgain()
+    {
+        var text = "Light";
+        var summary = new Mock<ISettingsGroupSummary>();
+        summary.SetupGet(s => s.GroupId).Returns(SettingsGroupIds.General);
+        // a provider without change events: it only returns the current text when asked
+        summary.SetupGet(s => s.Summary).Returns(() => text);
+        var group = CreateViewModel([Item("Theme", 0).Object], [summary.Object]).SettingsGroups.Single();
+        group.IsExpanded = true;
+        text = "Dark";
+        using var monitor = group.Monitor();
+
+        group.IsExpanded = false;
+
+        monitor.Should().RaisePropertyChangeFor(g => g.Summary);
+        group.Summary.Should().Be("Dark");
+    }
+
+    [Fact]
+    public void HeaderHint_DescribesWhatATapDoes()
+    {
+        var group = CreateViewModel(Item("Theme", 0).Object).SettingsGroups.Single();
+        using var monitor = group.Monitor();
+
+        group.HeaderHint.Should().Be("T:ExpandGroup");
+        group.IsExpanded = true;
+
+        group.HeaderHint.Should().Be("T:CollapseGroup");
+        monitor.Should().RaisePropertyChangeFor(g => g.HeaderHint);
+    }
+
+    [Fact]
+    public void AdvancedHeader_HasChevronFreeDescription_AndHintFollowingTheState()
+    {
+        var group = CreateViewModel(Item("Theme", 0).Object, Item("Trace", 5, isAdvanced: true).Object).SettingsGroups.Single();
+
+        group.AdvancedDescription.Should().Be("T:Advanced");
+        group.AdvancedHint.Should().Be("T:ExpandGroup");
+
+        group.IsAdvancedExpanded = true;
+
+        group.AdvancedHint.Should().Be("T:CollapseGroup");
     }
 }

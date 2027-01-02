@@ -73,6 +73,9 @@ public class ToggleSettingsItem : ISettingsToggleItem
     public virtual int Order => 100;
 
     /// <inheritdoc />
+    public virtual bool IsAdvanced => false;
+
+    /// <inheritdoc />
     public void Attach()
     {
         // nothing to subscribe to

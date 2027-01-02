@@ -55,4 +55,27 @@ public class ToggleSettingsItemTests
         item.Value.Should().BeEmpty();
         item.Status.Should().BeEmpty();
     }
+
+    [Fact]
+    public void IsAdvanced_DefaultsToFalse_AndCanBeOverridden()
+    {
+        var plain = new ToggleSettingsItem("Title", () => true, () => false, _ => { });
+        var advanced = new AdvancedToggleItem();
+
+        // the interface default and the ready-made row both report "not advanced"
+        ((ISettingsItem)plain).IsAdvanced.Should().BeFalse();
+        ((ISettingsItem)advanced).IsAdvanced.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Toggle row that opts into the "Advanced" sub-area.
+    /// </summary>
+    private sealed class AdvancedToggleItem : ToggleSettingsItem
+    {
+        public AdvancedToggleItem() : base("Title", () => true, () => false, _ => { })
+        {
+        }
+
+        public override bool IsAdvanced => true;
+    }
 }

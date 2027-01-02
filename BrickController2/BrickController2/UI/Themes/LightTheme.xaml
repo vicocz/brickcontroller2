@@ -7,7 +7,7 @@
     <Color x:Key="PrimaryColor">Black</Color>
     <Color x:Key="SecondaryColor">Gray</Color>
     <Color x:Key="PrimaryTextColor">Black</Color>
-    <Color x:Key="SecondaryTextColor">Gray</Color>
+    <Color x:Key="SecondaryTextColor">DimGray</Color>
     <Color x:Key="TertiaryTextColor">LightGray</Color>
     <Color x:Key="EditableTextColor">DarkBlue</Color>
     <Color x:Key="TransparentColor">Transparent</Color>

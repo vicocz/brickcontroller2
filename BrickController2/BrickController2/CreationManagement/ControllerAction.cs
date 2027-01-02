@@ -164,6 +164,18 @@ namespace BrickController2.CreationManagement
                 : DeviceId;
         }
 
+        public bool RemapDevice(string sourceDeviceId, string newDeviceId)
+        {
+            // check action to remap the device ID
+            if (DeviceId == sourceDeviceId)
+            {
+                DeviceId = newDeviceId;
+                return true;
+            }
+
+            return false;
+        }
+
         public bool IsValidMacro(MacroDescriptor macro) => UsesMacro
             && macro.IsMatch(MacroId, MacroScope, MacroChoice, HasChannel ? Channel : null);
 
